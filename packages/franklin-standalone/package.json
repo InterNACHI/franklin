@@ -1,27 +1,35 @@
 {
-	"name": "@internachi/franklin-standalone",
-	"version": "0.7.1",
-	"description": "> TODO: description",
-	"homepage": "https://github.com/InterNACHI/franklin#readme",
-	"license": "MIT",
-	"main": "./dist/franklin-standalone.js",
-	"exports": "./dist/franklin-standalone.modern.js",
-	"unpkg": "./dist/franklin-standalone.umd.js",
-	"files": [
-		"dist"
-	],
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/InterNACHI/franklin.git"
-	},
-	"scripts": {
-		"build": "microbundle build --external none --alias react=preact/compat"
-	},
-	"dependencies": {
-		"@internachi/franklin": "^0.7.1"
-	},
-	"devDependencies": {
-		"microbundle": "^0.13.0",
-		"preact": "^10.5.7"
-	}
+  "name": "@internachi/franklin-standalone",
+  "version": "0.7.1",
+  "description": "Franklin address input bundled with Preact, for use without React",
+  "homepage": "https://github.com/InterNACHI/franklin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InterNACHI/franklin.git",
+    "directory": "packages/franklin-standalone"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": true,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "unpkg": "./dist/index.umd.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch"
+  },
+  "dependencies": {
+    "@internachi/franklin": "workspace:^"
+  },
+  "devDependencies": {
+    "preact": "^10.29.8",
+    "tsdown": "^0.23.10"
+  }
 }

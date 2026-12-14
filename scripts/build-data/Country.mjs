@@ -1,5 +1,5 @@
 import getTerritories from './get-territories.mjs';
-import { compress, COUNTRY, FIELDS, ADMINISTRATIVE_AREAS, PATTERNS } from '@internachi/franklin/helpers/mappers';
+import { compress, COUNTRY, FIELDS, ADMINISTRATIVE_AREAS, PATTERNS } from '../../packages/franklin/src/helpers/mappers.mjs';
 import { getLabel } from './i18n.mjs';
 import { memoize } from './memoize-strings.mjs';
 

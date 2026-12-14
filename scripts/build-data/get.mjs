@@ -38,6 +38,9 @@ async function download(path, root, json) {
 	let res = await get(url);
 	
 	while (301 === res.statusCode || 302 === res.statusCode) {
+		// Drain the redirect response so its socket is released; otherwise the
+		// open connection keeps the process alive after the build finishes.
+		res.resume();
 		url = res.headers.location;
 		res = await get(url);
 	}
@@ -111,6 +114,6 @@ function cacheFile(path) {
 	
 	const build_dir = dirname(fileURLToPath(import.meta.url));
 	
-	return resolve(build_dir, '..', 'data', `${ path }.json`)
+	return resolve(build_dir, '..', '..', 'data', `${ path }.json`)
 		.replace(/(\.json){2,}$/i, '.json');
 }

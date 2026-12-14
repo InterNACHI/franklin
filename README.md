@@ -53,7 +53,20 @@ Franklin(document.getElementById("address"), {
 - Allow passing IDs
 - Validation
 
-## Building
+## Development
 
-- `lerna run deploy` builds and deploys github docs
-- `lerna publish` bumps version, tags, and publishes to npm
+Franklin uses [pnpm](https://pnpm.io/) workspaces and Node 24 (see `.node-version`).
+
+- `pnpm install` installs everything
+- `pnpm dev` rebuilds the packages on change and serves the docs site
+- `pnpm test` runs the test suite with Vitest
+- `pnpm lint` lints with oxlint
+- `pnpm build` builds the packages and the docs site
+- `pnpm build-data` downloads Google's address data and regenerates `packages/franklin/data.json`
+
+## Releasing
+
+Releases use [Changesets](https://github.com/changesets/changesets). Run `pnpm changeset` to describe a
+change in a pull request. Once merged, a "Version Packages" pull request collects pending changesets, and
+merging that one publishes both packages to npm from GitHub Actions. The docs site deploys to GitHub Pages
+on every push to `main`.

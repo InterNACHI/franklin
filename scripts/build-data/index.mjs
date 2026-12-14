@@ -1,4 +1,4 @@
-#!/usr/bin/env node --no-warnings
+#!/usr/bin/env node
 
 import { Buffer } from 'buffer';
 import { writeFileSync } from 'fs';
@@ -72,7 +72,7 @@ function stats(data) {
 }
 
 function write(data) {
-	const filename = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'franklin', `data.json`);
+	const filename = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'franklin', `data.json`);
 	
 	writeFileSync(filename, JSON.stringify(data));
 	

@@ -1,6 +1,6 @@
 import React from 'react';
-import CodeSample from './CodeSample.js';
-import { Table, TableCell, TableHeading } from './css/Table.js';
+import CodeSample from './CodeSample.jsx';
+import { Table, TableCell, TableHeading } from './css/Table.jsx';
 
 export default function Docs() {
 	return (

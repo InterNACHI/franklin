@@ -2,32 +2,37 @@
   "name": "@internachi/franklin",
   "version": "0.7.1",
   "description": "A universal mailing address input",
-  "source": "./src/index.mjs",
-  "main": "./dist/franklin.js",
-  "exports": {
-    ".": "./dist/franklin.modern.js",
-    "./helpers/mappers": "./src/helpers/mappers.mjs",
-    "./models/Country": "./src/models/Country.mjs"
+  "homepage": "https://github.com/InterNACHI/franklin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InterNACHI/franklin.git",
+    "directory": "packages/franklin"
   },
-  "module": "./dist/franklin.esm.js",
-  "unpkg": "./dist/franklin.umd.js",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "unpkg": "./dist/index.umd.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./helpers/mappers": "./dist/helpers/mappers.js",
+    "./models/Country": "./dist/models/Country.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "data.json"
   ],
   "scripts": {
-    "build": "microbundle --name Franklin --jsx React.createElement",
-    "preact": "microbundle -i src/index.mjs -o dist/franklin.preact.js --no-pkg-main -f es --alias react=preact/compat",
-    "dev": "microbundle watch --jsx React.createElement"
-  },
-  "repository": "https://github.com/InterNACHI/franklin.git",
-  "license": "MIT",
-  "private": false,
-  "devDependencies": {
-    "microbundle": "^0.13.0"
+    "build": "tsdown",
+    "dev": "tsdown --watch"
   },
   "peerDependencies": {
-    "react": "^17.0.1",
-    "react-dom": "^17.0.1"
+    "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.10"
   }
 }

@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Forks get the version pull request but never publish.
+    if: github.repository == 'InterNACHI/franklin'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # version commits, tags, and GitHub releases
+      pull-requests: write # the "Version Packages" pull request
+      id-token: write # npm trusted publishing (OIDC), with provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false # never publish from a cached install
+      - run: pnpm install --frozen-lockfile
+      # While changesets are pending, opens or updates a "Version Packages"
+      # pull request. Merging that pull request publishes to npm.
+      - uses: changesets/action@v2
+        with:
+          publish-script: pnpm release

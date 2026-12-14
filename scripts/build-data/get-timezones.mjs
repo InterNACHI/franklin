@@ -1,6 +1,6 @@
 import { getAllTimezones } from 'countries-and-timezones';
-import abbreviations from 'country-json/src/country-by-abbreviation.json' assert { type: 'json' };
-import population from 'country-json/src/country-by-population.json' assert { type: 'json' };
+import abbreviations from 'country-json/src/country-by-abbreviation.json' with { type: 'json' };
+import population from 'country-json/src/country-by-population.json' with { type: 'json' };
 
 export default function() {
 	const timezones = getAllTimezones();

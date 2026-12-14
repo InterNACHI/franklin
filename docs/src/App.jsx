@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Address } from '@internachi/franklin';
 import tested_countries from './tested-countries.json';
 import Flag from 'react-country-flag';
-import Docs from './Docs.js';
+import Docs from './Docs.jsx';
 
 export default function App() {
 	const [data, setData] = useState(() => {
@@ -51,23 +51,23 @@ export default function App() {
 				
 				</div>
 					<div className="md:w-1/2 mx-4 md:mx-0">
-					<form action="" method="get" className="bg-white rounded p-8">
+					<form action="" method="get" className="bg-white rounded-sm p-8">
 						<Address
 							asJSON={true}
 							value={ data }
 							onChange={ value => setData(value) }
 							classNames={ {
-								select: "block w-full mt-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50",
+								select: "block w-full mt-1 rounded-md border-gray-300 shadow-xs focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50",
 								grid: "space-y-2",
 								gridRow: "flex space-x-2",
 								gridColumn: "flex-1",
 								label: "block",
-								input: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+								input: "mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50"
 							} }
 						/>
 						
 						<div className="my-6">
-							<button className="inline-flex font-bold items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-gray-900 hover:text-white bg-gray-200 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" type="submit">
+							<button className="inline-flex font-bold items-center px-3 py-2 border border-transparent shadow-xs text-sm leading-4 rounded-md text-gray-900 hover:text-white bg-gray-200 hover:bg-gray-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" type="submit">
 								Submit (not saved anywhere - use to test validation)
 							</button>
 						</div>
@@ -79,7 +79,7 @@ export default function App() {
 							</p>
 							<div className="flex space-x-2">
 								<a
-									className="inline-flex font-bold items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-green-900 hover:text-white bg-green-100 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+									className="inline-flex font-bold items-center px-3 py-2 border border-transparent shadow-xs text-sm leading-4 rounded-md text-green-900 hover:text-white bg-green-100 hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
 									href="https://github.com/InterNACHI/franklin/discussions"
 								>
 									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-4 fill-current mr-2">
@@ -88,7 +88,7 @@ export default function App() {
 									This looks right!
 								</a>
 								<a
-									className="inline-flex items-center px-3 py-2 font-bold border border-transparent hover:shadow-sm text-sm leading-4 font-medium rounded-md text-red-900 hover:text-white bg-transparent hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+									className="inline-flex items-center px-3 py-2 font-bold border border-transparent hover:shadow-xs text-sm leading-4 rounded-md text-red-900 hover:text-white bg-transparent hover:bg-red-600 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
 									href={`https://github.com/InterNACHI/franklin/issues/new?assignees=&labels=&template=address-format-issue.md&title=%5B${data.country}%5D+Address+Format+Issue`}
 								>
 									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 512" className="h-4 fill-current mr-2">
@@ -100,7 +100,7 @@ export default function App() {
 						</div>
 					
 					</form>
-					<div className="bg-black opacity-90 rounded p-8 mt-4">
+					<div className="bg-black opacity-90 rounded-sm p-8 mt-4">
 						<pre
 							className="text-white font-mono opacity-90"
 							children={ JSON.stringify(data, null, 2) }
