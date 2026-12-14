@@ -52,7 +52,7 @@ function resolve(pathname) {
 // checkout.html with its hand-written fields replaced by what the package's
 // renderAddressHTML() gives a server, which the element upgrades in place.
 async function renderedCheckout(value) {
-	const { createAddress, loadSubdivisions, renderAddressHTML } = await import(new URL('../dist/core.js', import.meta.url));
+	const { createAddress, loadSubdivisions, renderAddressHTML } = await import(new URL('../dist/index.js', import.meta.url));
 	const page = readFileSync(join(root, 'e2e/fixtures/checkout.html'), 'utf8');
 	await loadSubdivisions(createAddress(value));
 	const fields = renderAddressHTML(value, { name: 'shipping', section: 'shipping', refreshButton: true });

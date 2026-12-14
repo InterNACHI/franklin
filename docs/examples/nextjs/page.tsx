@@ -4,17 +4,14 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Script from 'next/script';
-import { loadSubdivisions, renderAddressHTML, validateAddress } from '@internachi/franklin/core';
-import type { AddressValue } from '@internachi/franklin/core';
+import { loadSubdivisions, renderAddressHTML, validateAddress } from '@internachi/franklin';
+import type { AddressValue } from '@internachi/franklin';
+import type { FranklinAddressAttributes } from '@internachi/franklin/element';
 
 declare module 'react' {
 	namespace JSX {
 		interface IntrinsicElements {
-			'franklin-address': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
-				name?: string;
-				section?: string;
-				'preferred-countries'?: string;
-			};
+			'franklin-address': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & FranklinAddressAttributes;
 		}
 	}
 }

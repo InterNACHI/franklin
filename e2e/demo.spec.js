@@ -15,7 +15,9 @@ const countries = {
 };
 
 const form = page => page.locator('form');
-const labels = page => form(page).locator('label').allTextContents();
+// Each label's text, with ' *' added where Franklin marks the field required.
+const labels = page => form(page).locator('label').evaluateAll(els =>
+	els.map(el => el.textContent + (el.classList.contains('franklin__label--required') ? ' *' : '')));
 
 test.describe('per-country fields', () => {
 	test.use({ timezoneId: 'America/New_York' });
@@ -23,7 +25,7 @@ test.describe('per-country fields', () => {
 	for (const [country, expected] of Object.entries(countries)) {
 		test(`${ country } shows its fields in order`, async ({ page }) => {
 			await page.goto('/franklin/');
-			await page.getByLabel('Country *').selectOption(country);
+			await page.getByLabel('Country', { exact: true }).selectOption(country);
 			expect(await labels(page)).toEqual(['Country *', ...expected]);
 		});
 	}
@@ -39,7 +41,7 @@ for (const [timezoneId, country] of [
 
 		test(`defaults to ${ country }`, async ({ page }) => {
 			await page.goto('/franklin/');
-			await expect(page.getByLabel('Country *')).toHaveValue(country);
+			await expect(page.getByLabel('Country', { exact: true })).toHaveValue(country);
 		});
 	});
 }
@@ -49,23 +51,23 @@ test.describe('typing an address', () => {
 
 	test('trims a field on blur and keeps the street when the country changes', async ({ page }) => {
 		await page.goto('/franklin/');
-		const city = page.getByLabel('City *');
-		await page.getByLabel('Address *').fill('1750 30th St');
+		const city = page.getByLabel('City', { exact: true });
+		await page.getByLabel('Address', { exact: true }).fill('1750 30th St');
 		await city.fill('  Boulder ');
 		await city.blur();
 		await expect(city).toHaveValue('Boulder');
 
-		await page.getByLabel('Country *').selectOption('GB');
-		await expect(page.getByLabel('Address *')).toHaveValue('1750 30th St');
-		await expect(page.getByLabel('Town/City *')).toHaveValue('');
+		await page.getByLabel('Country', { exact: true }).selectOption('GB');
+		await expect(page.getByLabel('Address', { exact: true })).toHaveValue('1750 30th St');
+		await expect(page.getByLabel('Town/City', { exact: true })).toHaveValue('');
 	});
 
 	test('the browser blocks submitting a form with a missing required field', async ({ page }) => {
 		await page.goto('/franklin/');
-		await page.getByLabel('Address *').fill('1750 30th St');
+		await page.getByLabel('Address', { exact: true }).fill('1750 30th St');
 		await page.getByRole('button', { name: /Submit/ }).click();
 		// Native validation keeps the page from navigating and flags the field.
 		await expect(page).toHaveURL(/\/franklin\/$/);
-		expect(await page.getByLabel('City *').evaluate(el => el.validity.valueMissing)).toBe(true);
+		expect(await page.getByLabel('City', { exact: true }).evaluate(el => el.validity.valueMissing)).toBe(true);
 	});
 });

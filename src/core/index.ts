@@ -8,4 +8,5 @@ export { detectCountries } from './detect';
 export { defaultLabels } from './labels';
 export { normalizeField, validateField } from './validate';
 export { renderAddressHTML, validateAddress } from './server';
-export type { AddressForm, AddressValue, CountryData, Field, FieldConfig, FormOptions, Option, SubdivisionEntry } from './types';
+export type { AddressValidation, RenderOptions } from './server';
+export type { AddressForm, AddressValue, ClassNames, ClassPart, CountryData, Field, FieldConfig, FormOptions, Option, SubdivisionEntry } from './types';

@@ -14,7 +14,7 @@ export default defineConfig({
 		alias: [
 			{ find: /^@internachi\/franklin$/, replacement: source('index.ts') },
 			{ find: /^@internachi\/franklin\/element$/, replacement: source('element.ts') },
-			{ find: /^@internachi\/franklin\/core$/, replacement: source('core-entry.ts') },
+			{ find: /^@internachi\/franklin\/react$/, replacement: source('react.ts') },
 		],
 	},
 	build: {

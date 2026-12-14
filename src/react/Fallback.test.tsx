@@ -30,7 +30,7 @@ vi.mock('../core/subdivision-loader', async original => {
 	return { default: (key: string) => lists.fail && key.startsWith(lists.fail) ? Promise.reject(new Error('offline')) : real(key) };
 });
 
-const { Address } = await import('../index');
+const { Address } = await import('../react');
 
 const submitted = (container: HTMLElement) => Object.fromEntries(
 	[...container.querySelectorAll<HTMLInputElement>('[name]')].map(control => [control.name, control.value])
@@ -68,17 +68,17 @@ describe('Address error boundary', () => {
 			'shipping[administrative_area]': '',
 			'shipping[postal_code]': '',
 		});
-		expect(screen.getByLabelText('Address line 1 *')).toHaveProperty('required', true);
+		expect(screen.getByLabelText('Address line 1')).toHaveProperty('required', true);
 		expect(onError).toHaveBeenCalledOnce();
 		expect(reportError).toHaveBeenCalledOnce();
 	});
 
 	test('a failure after a country change keeps what the customer entered', () => {
 		const { container } = render(<Address autodetect={ false } defaultCountry="US" />);
-		fireEvent.change(screen.getByLabelText('Address *'), { target: { value: '1 Main St' } });
+		fireEvent.change(screen.getByLabelText('Address'), { target: { value: '1 Main St' } });
 
 		fault.form = country => 'CA' === country;
-		fireEvent.change(screen.getByLabelText('Country *'), { target: { value: 'CA' } });
+		fireEvent.change(screen.getByLabelText('Country'), { target: { value: 'CA' } });
 
 		expect(submitted(container)).toMatchObject({ 'address[country]': 'CA', 'address[address1]': '1 Main St' });
 		expect(reportError).toHaveBeenCalledOnce();
@@ -86,7 +86,7 @@ describe('Address error boundary', () => {
 
 	test('a failing event handler also falls back instead of throwing', () => {
 		const { container } = render(<Address autodetect={ false } defaultCountry="NL" />);
-		const postcode = screen.getByLabelText('Postal Code *');
+		const postcode = screen.getByLabelText('Postal Code');
 		fireEvent.change(postcode, { target: { value: '5482kl' } });
 
 		fault.normalize = true;
@@ -104,7 +104,7 @@ describe('Address region lists', () => {
 		const { container } = render(<Address name="shipping" autodetect={ false } defaultCountry="MX" />);
 		await new Promise(resolve => setTimeout(resolve, 0));
 
-		const region = screen.getByLabelText('State *') as HTMLInputElement;
+		const region = screen.getByLabelText('State') as HTMLInputElement;
 		expect(region.tagName).toBe('INPUT');
 		expect(region.required).toBe(true);
 		fireEvent.change(region, { target: { value: 'Jalisco' } });

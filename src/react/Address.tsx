@@ -1,21 +1,10 @@
-import React, { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { ChangeEvent, ComponentType, ReactNode, RefObject } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ChangeEvent, ReactNode, RefObject } from 'react';
 import { changeAddress, createAddress, detectCountries, getAddressForm, getCountryOptions, normalizeField, validateField } from '../core';
+import { classFor, dividerAfter } from '../core/classes';
 import { loadSubdivisionLists } from '../core/data';
 import { restoredAddress, saveAddress } from '../core/history';
-import type { AddressValue, Field, FieldConfig, FormOptions, Option } from '../core';
-
-type ClassNameKey = 'grid' | 'gridRow' | 'gridColumn' | 'label' | 'select' | 'option' | 'input';
-
-export interface AddressComponents {
-	Grid: ComponentType<{ className?: string; children?: ReactNode }>;
-	GridRow: ComponentType<{ className?: string; children?: ReactNode }>;
-	GridColumn: ComponentType<{ className?: string; children?: ReactNode }>;
-	Label: ComponentType<{ className?: string; label: string; required: boolean; labelProps: { htmlFor: string } }>;
-	Select: ComponentType<{ className?: string; children?: ReactNode; selectProps: Record<string, unknown> }>;
-	Option: ComponentType<{ className?: string; label: string; optionProps: { value: string; disabled: boolean } }>;
-	Input: ComponentType<{ className?: string; inputProps: Record<string, unknown> }>;
-}
+import type { AddressValue, ClassNames, Field, FieldConfig, FormOptions, Option } from '../core';
 
 export interface AddressProps extends FormOptions {
 	/** Prefix of the submitted input names: `address[country]`, `address[locality]`, and so on. */
@@ -29,14 +18,12 @@ export interface AddressProps extends FormOptions {
 	/** The starting address, for an uncontrolled component. */
 	defaultValue?: Partial<AddressValue>;
 	onChange?: (value: AddressValue) => void;
-	/** The country when the value has none and nothing is detected. Defaults to `US`. */
+	/** The country when the value has none. It wins over detection. Defaults to the detected country, else `US`. */
 	defaultCountry?: string;
 	/** Countries listed first in the country select. */
 	preferredCountries?: string[];
 	/** Puts the visitor's likely countries first and selects the likeliest. Defaults to `true`. */
 	autodetect?: boolean;
-	/** Marks required fields `required`. Defaults to `true`. */
-	enforceRequired?: boolean;
 	/** Checks postal codes against the country's format. Defaults to `true`. */
 	validate?: boolean;
 	/**
@@ -45,23 +32,9 @@ export interface AddressProps extends FormOptions {
 	 * still submits. The error is also passed to `reportError()`.
 	 */
 	onError?: (error: unknown) => void;
-	classNames?: Partial<Record<ClassNameKey, string>>;
-	components?: Partial<AddressComponents>;
+	/** Classes to add, by part. Franklin's `franklin__*` classes stay. */
+	classNames?: ClassNames;
 }
-
-const Wrapper: AddressComponents['Grid'] = ({ className, children }) => <div className={ className }>{ children }</div>;
-
-const defaultComponents: AddressComponents = {
-	Grid: Wrapper,
-	GridRow: Wrapper,
-	GridColumn: Wrapper,
-	Label: ({ className, label, required, labelProps }) => (
-		<label className={ className } { ...labelProps }>{ label }{ required ? ' *' : '' }</label>
-	),
-	Select: ({ className, children, selectProps }) => <select className={ className } { ...selectProps }>{ children }</select>,
-	Option: ({ className, label, optionProps }) => <option className={ className } { ...optionProps }>{ label }</option>,
-	Input: ({ className, inputProps }) => <input className={ className } type="text" { ...inputProps } />,
-};
 
 /**
  * An address input that lays out, labels, and validates its fields for the
@@ -85,7 +58,6 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 		defaultCountry = 'US',
 		preferredCountries = [],
 		autodetect = true,
-		enforceRequired = true,
 		validate = true,
 		locale,
 		labels,
@@ -167,8 +139,7 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 		[locale, preferred]
 	);
 
-	const components = { ...defaultComponents, ...props.components };
-	const classNames = (key: ClassNameKey) => props.classNames?.[key] ?? `franklin__${ key }`;
+	const cls = (part: Parameters<typeof classFor>[0], required = false) => classFor(part, props.classNames, required);
 
 	const update = (field: Field | 'country', next: string) => {
 		const changed = changeAddress(value, field, next);
@@ -184,90 +155,79 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 	const id = (field: string) => `franklin-${ name }-${ field }`;
 	const inputName = (field: string) => `${ name }[${ field }]`;
 
-	const { Grid, GridRow, GridColumn, Label, Select, Option: OptionComponent, Input } = components;
-
-	const renderSelect = (field: Field | 'country', label: string, required: boolean, choices: Option[]) => (
-		<GridColumn key={ field } className={ classNames('gridColumn') }>
-			<Label label={ label } required={ required } labelProps={ { htmlFor: id(field) } } className={ classNames('label') } />
-			<Select
-				className={ classNames('select') }
-				selectProps={ {
-					id: id(field),
-					name: inputName(field),
-					value: value[field],
-					required: enforceRequired && required,
-					autoComplete: 'country' === field ? autocomplete('country', section) : form.fields[field as Field]?.autocomplete,
-					onChange: guard((e: ChangeEvent<HTMLSelectElement>) => update(field, e.target.value)),
-				} }
-			>
-				{ /* Preferred countries appear twice, so the key includes the position */ }
-				{ choices.map((choice, index) => (
-					<OptionComponent
-						key={ `${ index }-${ choice.value }` }
-						label={ choice.label }
-						optionProps={ { value: choice.value, disabled: true === choice.disabled } }
-						className={ classNames('option') }
-					/>
-				)) }
-			</Select>
-		</GridColumn>
+	const column = (field: Field | 'country', label: string, required: boolean, control: ReactNode) => (
+		<div key={ field } className={ cls('column') }>
+			<label className={ cls('label', required) } htmlFor={ id(field) }>{ label }</label>
+			{ control }
+		</div>
 	);
+
+	const renderSelect = (field: Field | 'country', label: string, required: boolean, choices: Option[]) => column(field, label, required, (
+		<select
+			className={ cls('select') }
+			id={ id(field) }
+			name={ inputName(field) }
+			value={ value[field] }
+			required={ required }
+			autoComplete={ 'country' === field ? autocomplete('country', section) : form.fields[field as Field]?.autocomplete }
+			onChange={ guard((e: ChangeEvent<HTMLSelectElement>) => update(field, e.target.value)) }
+		>
+			{ /* Preferred countries appear twice, so the key includes the position */ }
+			{ choices.map((choice, index) => [
+				<option key={ `${ index }-${ choice.value }` } value={ choice.value }>{ choice.label }</option>,
+				dividerAfter(choices, index) && <hr key="divider" />,
+			]) }
+		</select>
+	));
 
 	const renderInput = (config: FieldConfig) => {
 		const field = config.name;
-		const required = enforceRequired && config.required;
 		const check = (input: HTMLInputElement, text: string) => {
 			if (validate) {
 				input.setCustomValidity(validateField(value, field, text, labels));
 			}
 		};
 
-		return (
-			<GridColumn key={ field } className={ classNames('gridColumn') }>
-				<Label label={ config.label } required={ required } labelProps={ { htmlFor: id(field) } } className={ classNames('label') } />
-				<Input
-					className={ classNames('input') }
-					inputProps={ {
-						id: id(field),
-						name: inputName(field),
-						value: value[field],
-						required,
-						'aria-required': required,
-						title: config.examples ? `e.g. ${ config.examples.join(' or ') }` : config.label,
-						autoComplete: config.autocomplete,
-						autoCorrect: 'off',
-						spellCheck: false,
-						onChange: guard((e: ChangeEvent<HTMLInputElement>) => {
-							check(e.target, e.target.value);
-							update(field, e.target.value);
-						}),
-						onBlur: guard((e: ChangeEvent<HTMLInputElement>) => {
-							const normalized = normalizeField(value.country, field, e.target.value);
-							check(e.target, normalized);
-							update(field, normalized);
-						}),
-					} }
-				/>
-			</GridColumn>
-		);
+		return column(field, config.label, config.required, (
+			<input
+				className={ cls('input') }
+				type="text"
+				id={ id(field) }
+				name={ inputName(field) }
+				value={ value[field] }
+				required={ config.required }
+				autoComplete={ config.autocomplete }
+				autoCorrect="off"
+				spellCheck={ false }
+				onChange={ guard((e: ChangeEvent<HTMLInputElement>) => {
+					check(e.target, e.target.value);
+					update(field, e.target.value);
+				}) }
+				onBlur={ guard((e: ChangeEvent<HTMLInputElement>) => {
+					const normalized = normalizeField(value.country, field, e.target.value);
+					check(e.target, normalized);
+					update(field, normalized);
+				}) }
+			/>
+		));
 	};
 
 	return (
-		<Grid className={ classNames('grid') }>
-				<GridRow className={ classNames('gridRow') }>
-					{ renderSelect('country', labels?.country ?? 'Country', true, countryOptions) }
-				</GridRow>
-				{ form.rows.map(row => (
-					<GridRow key={ row.join() } className={ classNames('gridRow') }>
-						{ row.map(field => {
-							const config = form.fields[field]!;
-							return config.options
-								? renderSelect(field, config.label, config.required, config.options)
-								: renderInput(config);
-						}) }
-					</GridRow>
-				)) }
-		</Grid>
+		<div className={ cls('grid') }>
+			<div className={ cls('row') }>
+				{ renderSelect('country', labels?.country ?? 'Country', true, countryOptions) }
+			</div>
+			{ form.rows.map(row => (
+				<div key={ row.join() } className={ cls('row') }>
+					{ row.map(field => {
+						const config = form.fields[field]!;
+						return config.options
+							? renderSelect(field, config.label, config.required, config.options)
+							: renderInput(config);
+					}) }
+				</div>
+			)) }
+		</div>
 	);
 }
 
@@ -316,9 +276,8 @@ const PLAIN_FIELDS: [Field, string, string][] = [
 	['postal_code', 'Postal code', 'postal-code'],
 ];
 
-function PlainFields({ name, value, section, classNames = {} }: { name: string; value: Partial<AddressValue>; section?: string; classNames?: AddressProps['classNames'] }) {
+function PlainFields({ name, value, section, classNames }: { name: string; value: Partial<AddressValue>; section?: string; classNames?: ClassNames }) {
 	const id = (field: string) => `franklin-${ name }-${ field }`;
-	const className = (key: ClassNameKey) => classNames[key] ?? `franklin__${ key }`;
 	let countries: Option[] = [];
 	try {
 		countries = getCountryOptions();
@@ -327,21 +286,21 @@ function PlainFields({ name, value, section, classNames = {} }: { name: string; 
 	}
 
 	return (
-		<div className={ `${ className('grid') } franklin__grid--plain` }>
-			<div className={ className('gridColumn') }>
-				<label className={ className('label') } htmlFor={ id('country') }>Country *</label>
+		<div className={ `${ classFor('grid', classNames) } franklin__grid--plain` }>
+			<div className={ classFor('column', classNames) }>
+				<label className={ classFor('label', classNames, true) } htmlFor={ id('country') }>Country</label>
 				{ countries.length ? (
-					<select className={ className('select') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) }>
+					<select className={ classFor('select', classNames) } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) }>
 						{ countries.map(option => <option key={ option.value } value={ option.value }>{ option.label }</option>) }
 					</select>
 				) : (
-					<input className={ className('input') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) } />
+					<input className={ classFor('input', classNames) } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) } />
 				) }
 			</div>
 			{ PLAIN_FIELDS.map(([field, label, token]) => (
-				<div key={ field } className={ className('gridColumn') }>
-					<label className={ className('label') } htmlFor={ id(field) }>{ 'address1' === field ? `${ label } *` : label }</label>
-					<input className={ className('input') } type="text" id={ id(field) } name={ `${ name }[${ field }]` } defaultValue={ value[field] ?? '' } required={ 'address1' === field } autoComplete={ autocomplete(token, section) } />
+				<div key={ field } className={ classFor('column', classNames) }>
+					<label className={ classFor('label', classNames, 'address1' === field) } htmlFor={ id(field) }>{ label }</label>
+					<input className={ classFor('input', classNames) } type="text" id={ id(field) } name={ `${ name }[${ field }]` } defaultValue={ value[field] ?? '' } required={ 'address1' === field } autoComplete={ autocomplete(token, section) } />
 				</div>
 			)) }
 		</div>
@@ -357,7 +316,6 @@ function autocomplete(token: string, section?: string): string {
 	return section ? `${ section } ${ token }` : token;
 }
 
-export default Address;
 
 function subscribeToNothing(): () => void {
 	return () => {};

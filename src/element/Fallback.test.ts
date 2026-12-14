@@ -165,7 +165,7 @@ describe('fallback inputs', () => {
 		expect(field('postal_code')).toBe(postcode);
 		expect(postcode.id).toBe('pc');
 		expect(postcode.className).toBe('tw-input');
-		expect(postcode.labels![0].textContent).toBe('Postal Code *');
+		expect(postcode.labels![0].textContent).toBe('Postal Code');
 		expect(postcode.required).toBe(true);
 	});
 

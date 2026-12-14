@@ -1,6 +1,7 @@
 import { changeAddress, createAddress, detectCountries, FIELDS, getAddressForm, getCountryOptions, loadSubdivisions, normalizeField, validateField } from '../core';
+import { classFor, dividerAfter } from '../core/classes';
 import { restoredAddress, saveAddress } from '../core/history';
-import type { AddressForm, AddressValue, Field, FormOptions, Option } from '../core';
+import type { AddressForm, AddressValue, ClassNames, ClassPart, Field, FormOptions, Option } from '../core';
 
 type Control = HTMLInputElement | HTMLSelectElement;
 
@@ -9,7 +10,7 @@ type Control = HTMLInputElement | HTMLSelectElement;
 const Base = ('undefined' === typeof HTMLElement ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
- * PROTOTYPE: progressive enhancement of server-rendered address inputs.
+ * `<franklin-address>`: progressive enhancement of server-rendered address inputs.
  *
  * ```html
  * <franklin-address name="shipping" section="shipping">
@@ -29,7 +30,7 @@ const Base = ('undefined' === typeof HTMLElement ? class {} : HTMLElement) as ty
  *   `franklin-error` event and leaves (or puts back) plain inputs.
  */
 export class FranklinAddress extends Base {
-	static observedAttributes = ['name', 'country', 'locale', 'section', 'preferred-countries', 'autodetect', 'labels'];
+	static observedAttributes = ['name', 'country', 'locale', 'section', 'preferred-countries', 'autodetect', 'labels', 'class-names'];
 
 	#value: AddressValue | null = null;
 	#detected: string[] | null = null;
@@ -125,13 +126,22 @@ export class FranklinAddress extends Base {
 		return createAddress(restoredAddress(this.#name) ?? read, this.getAttribute('country') || this.#detect()[0] || 'US');
 	}
 
-	#options(): FormOptions {
-		let labels: Record<string, string> | undefined;
+	#json<T>(attribute: string): T | undefined {
 		try {
-			labels = JSON.parse(this.getAttribute('labels') || 'null') || undefined;
+			return JSON.parse(this.getAttribute(attribute) || 'null') || undefined;
 		} catch {
-			labels = undefined;
+			return undefined;
 		}
+	}
+
+	// Classes to add, by part, from the `class-names` JSON attribute; the same
+	// shape as renderAddressHTML()'s `classNames`.
+	#cls(part: ClassPart, required = false) {
+		return classFor(part, this.#json<ClassNames>('class-names'), required);
+	}
+
+	#options(): FormOptions {
+		const labels = this.#json<Record<string, string>>('labels');
 		const section = this.getAttribute('section');
 		return {
 			locale: this.getAttribute('locale') || undefined,
@@ -157,7 +167,7 @@ export class FranklinAddress extends Base {
 			// We already removed the server's markup; put back plain fields
 			// that hold every field any country requires.
 			try {
-				this.replaceChildren(safeForm(this.#name, this.#value, this.querySelector('select'), this.#options().section), ...this.#fallbackOnly);
+				this.replaceChildren(safeForm((part, required) => this.#cls(part, required), this.#name, this.#value, this.querySelector('select'), this.#options().section), ...this.#fallbackOnly);
 			} catch {
 				// Leave whatever is there; its inputs still submit.
 			}
@@ -260,7 +270,7 @@ export class FranklinAddress extends Base {
 			const fresh = next[i][1];
 			// Keep the server's `id` and `class`, so its labels stay linked
 			// and its styles still apply.
-			for (const attribute of ['required', 'autocomplete', 'title', 'spellcheck', 'autocorrect']) {
+			for (const attribute of ['required', 'autocomplete', 'spellcheck', 'autocorrect']) {
 				const set = fresh.getAttribute(attribute);
 				if (null === set) {
 					old.removeAttribute(attribute);
@@ -281,6 +291,7 @@ export class FranklinAddress extends Base {
 			const label = fresh.labels?.[0] ?? grid.querySelector(`label[for="${ CSS.escape(fresh.id) }"]`);
 			const oldLabel = old.labels?.[0];
 			if (oldLabel && label) {
+				oldLabel.classList.toggle('franklin__label--required', label.classList.contains('franklin__label--required'));
 				if (oldLabel.contains(old)) {
 					// The label wraps its control, so replace only its text.
 					[...oldLabel.childNodes].filter(node => Node.TEXT_NODE === node.nodeType).forEach(node => node.remove());
@@ -296,27 +307,30 @@ export class FranklinAddress extends Base {
 	#build(value: AddressValue, form: AddressForm, options: FormOptions) {
 		const name = this.#name;
 		const preferred = (this.getAttribute('preferred-countries') || '').split(',').map(code => code.trim().toUpperCase()).filter(Boolean);
-		const grid = element('div', 'franklin__grid');
+		const cls = (part: ClassPart, required = false) => this.#cls(part, required);
+		const grid = element('div', cls('grid'));
 
-		const countryRow = element('div', 'franklin__gridRow');
-		countryRow.append(select(name, 'country', options.labels?.country ?? 'Country', true,
+		const countryRow = element('div', cls('row'));
+		countryRow.append(select(cls, name, 'country', options.labels?.country ?? 'Country', true,
 			options.section ? `${ options.section } country` : 'country',
 			getCountryOptions({ locale: options.locale, preferred: [...this.#detect(), ...preferred] }), value.country));
 		grid.append(countryRow);
 
 		for (const row of form.rows) {
-			const rowElement = element('div', 'franklin__gridRow');
+			const rowElement = element('div', cls('row'));
 			for (const field of row) {
 				const config = form.fields[field]!;
 				rowElement.append(config.options
-					? select(name, field, config.label, config.required, config.autocomplete, config.options, value[field])
-					: input(name, field, config.label, config.required, config.autocomplete, config.examples, value[field]));
+					? select(cls, name, field, config.label, config.required, config.autocomplete, config.options, value[field])
+					: input(cls, name, field, config.label, config.required, config.autocomplete, value[field]));
 			}
 			grid.append(rowElement);
 		}
 		return grid;
 	}
 }
+
+type Cls = (part: ClassPart, required?: boolean) => string;
 
 function optionsKey(select: HTMLSelectElement) {
 	return [...select.options].map(option => `${ option.value }\u0000${ option.text }`).join('\u0001');
@@ -328,27 +342,29 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 	return el;
 }
 
-function select(name: string, field: string, label: string, required: boolean, autocomplete: string, choices: Option[], value: string) {
+function select(cls: Cls, name: string, field: string, label: string, required: boolean, autocomplete: string, choices: Option[], value: string) {
 	const id = `franklin-${ name }-${ field }`;
-	const control = element('select', 'franklin__select');
+	const control = element('select', cls('select'));
 	control.id = id;
 	control.name = `${ name }[${ field }]`;
 	control.required = required;
 	control.autocomplete = autocomplete as AutoFill;
-	for (const choice of choices) {
-		const option = element('option', 'franklin__option');
+	choices.forEach((choice, index) => {
+		const option = document.createElement('option');
 		option.value = choice.value;
 		option.textContent = choice.label;
-		option.disabled = true === choice.disabled;
 		control.append(option);
-	}
+		if (dividerAfter(choices, index)) {
+			control.append(document.createElement('hr'));
+		}
+	});
 	control.value = value;
-	return column(id, label, required, control);
+	return column(cls, id, label, required, control);
 }
 
-function input(name: string, field: string, label: string, required: boolean, autocomplete: string, examples: string[] | undefined, value: string) {
+function input(cls: Cls, name: string, field: string, label: string, required: boolean, autocomplete: string, value: string) {
 	const id = `franklin-${ name }-${ field }`;
-	const control = element('input', 'franklin__input');
+	const control = element('input', cls('input'));
 	control.type = 'text';
 	control.id = id;
 	control.name = `${ name }[${ field }]`;
@@ -357,15 +373,14 @@ function input(name: string, field: string, label: string, required: boolean, au
 	control.autocomplete = autocomplete as AutoFill;
 	control.spellcheck = false;
 	control.setAttribute('autocorrect', 'off');
-	control.title = examples ? `e.g. ${ examples.join(' or ') }` : label;
-	return column(id, label, required, control);
+	return column(cls, id, label, required, control);
 }
 
-function column(id: string, label: string, required: boolean, control: HTMLElement) {
-	const wrapper = element('div', 'franklin__gridColumn');
-	const labelElement = element('label', 'franklin__label');
+function column(cls: Cls, id: string, label: string, required: boolean, control: HTMLElement) {
+	const wrapper = element('div', cls('column'));
+	const labelElement = element('label', cls('label', required));
 	labelElement.htmlFor = id;
-	labelElement.textContent = required ? `${ label } *` : label;
+	labelElement.textContent = label;
 	wrapper.append(labelElement, control);
 	return wrapper;
 }
@@ -380,19 +395,18 @@ const SAFE_FIELDS: [Field, string, string][] = [
 	['postal_code', 'Postal code', 'postal-code'],
 ];
 
-function safeForm(name: string, value: AddressValue | null, countrySelect: HTMLSelectElement | null, section: string | undefined) {
+function safeForm(cls: Cls, name: string, value: AddressValue | null, countrySelect: HTMLSelectElement | null, section: string | undefined) {
 	const token = (autofill: string) => section ? `${ section } ${ autofill }` : autofill;
-	const grid = document.createElement('div');
-	grid.className = 'franklin__grid franklin__grid--safe';
+	const grid = element('div', `${ cls('grid') } franklin__grid--safe`);
 	const country = countrySelect?.cloneNode(true) as HTMLSelectElement | undefined;
 	if (country) {
 		country.value = value?.country ?? country.value;
-		grid.append(column(country.id, 'Country', true, country));
+		grid.append(column(cls, country.id, 'Country', true, country));
 	} else {
-		grid.append(input(name, 'country', 'Country code', true, token('country'), undefined, value?.country ?? ''));
+		grid.append(input(cls, name, 'country', 'Country code', true, token('country'), value?.country ?? ''));
 	}
 	for (const [field, label, autofill] of SAFE_FIELDS) {
-		grid.append(input(name, field, label, 'address1' === field, token(autofill), undefined, value?.[field] ?? ''));
+		grid.append(input(cls, name, field, label, 'address1' === field, token(autofill), value?.[field] ?? ''));
 	}
 	return grid;
 }

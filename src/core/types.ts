@@ -36,8 +36,18 @@ export interface CountryData {
 export interface Option {
 	value: string;
 	label: string;
-	disabled?: boolean;
+	/** A preferred country, listed before the rest. Render a divider after the last one. */
+	preferred?: boolean;
 }
+
+/** The parts of the form that take classes. */
+export type ClassPart = 'grid' | 'row' | 'column' | 'label' | 'input' | 'select';
+
+/**
+ * Classes to add, by part. Franklin always keeps its own `franklin__{part}`
+ * class, plus `franklin__label--required` on a required field's label.
+ */
+export type ClassNames = Partial<Record<ClassPart, string>>;
 
 export interface FieldConfig {
 	name: Field;

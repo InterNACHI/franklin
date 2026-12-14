@@ -10,7 +10,7 @@ const submitted = async page => {
 };
 
 const fillUS = async page => {
-	await page.getByLabel(/^Address \*/).fill('1750 30th St');
+	await page.getByLabel(/^Address( \*)?$/).fill('1750 30th St');
 	await page.getByLabel(/^City/).fill('Boulder');
 	const state = page.getByLabel(/^State/);
 	if ('SELECT' === await state.evaluate(el => el.tagName)) {
@@ -134,7 +134,7 @@ test.describe('fallback', () => {
 			await route.continue();
 		});
 		await page.goto('/fixtures/checkout.html', { waitUntil: 'domcontentloaded' });
-		await page.getByLabel(/^Address \*/).fill('1750 30th St');
+		await page.getByLabel(/^Address( \*)?$/).fill('1750 30th St');
 		await page.getByLabel(/^City/).fill('Boulder');
 		release();
 		await enhanced(page);
@@ -258,7 +258,7 @@ test.describe('server markup that differs from the element\'s', () => {
 	// picking one would re-render the form and hide the bug.
 	const withRegion = encodeURIComponent('{"country":"US","administrative_area":"CO"}');
 	const fillRest = async page => {
-		await page.getByLabel(/^Address \*/).fill('1750 30th St');
+		await page.getByLabel(/^Address( \*)?$/).fill('1750 30th St');
 		await page.getByLabel(/^City/).fill('Boulder');
 		await page.getByLabel(/^ZIP/i).fill('80301');
 	};

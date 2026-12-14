@@ -69,3 +69,8 @@
 .token.comment {
 	@apply text-gray-400;
 }
+
+/* Franklin marks required labels with a class; show it as an asterisk. */
+.franklin__label--required::after {
+	content: " *";
+}

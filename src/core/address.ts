@@ -102,7 +102,10 @@ export async function loadSubdivisions(value: AddressValue, options: FormOptions
 	await loadSubdivisionLists(getAddressForm(value, options).pending);
 }
 
-/** Options for a country select, by name, with any preferred countries first. */
+/**
+ * Options for a country select, by name. Preferred countries come first,
+ * marked `preferred`, and appear again in the full list.
+ */
 export function getCountryOptions(options: { locale?: string; preferred?: string[] } = {}): Option[] {
 	const names = displayNames(options.locale);
 	const label = (code: string) => names?.of(code) || getCountry(code).name;
@@ -117,8 +120,7 @@ export function getCountryOptions(options: { locale?: string; preferred?: string
 	}
 
 	return [
-		...preferred.map(code => ({ value: code, label: label(code) })),
-		{ value: '', label: '--------------------', disabled: true },
+		...preferred.map(code => ({ value: code, label: label(code), preferred: true })),
 		...all,
 	];
 }

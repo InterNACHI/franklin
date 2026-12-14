@@ -1,16 +1,17 @@
 import { FIELDS, createAddress, getAddressForm, getCountryOptions } from './address';
 import { getCountry, hasCountry } from './data';
+import { classFor, dividerAfter } from './classes';
 import { getLabel } from './labels';
 import { normalizeField, validateField } from './validate';
-import type { AddressValue, Field, FormOptions, Option } from './types';
+import type { AddressValue, ClassNames, Field, FormOptions, Option } from './types';
 
 export interface RenderOptions extends FormOptions {
 	/** The inputs' name prefix: `shipping` gives `shipping[address1]`. Default `address`. */
 	name?: string;
 	/** Countries listed first in the country select. */
 	preferredCountries?: string[];
-	/** Extra classes, by part. The `franklin__*` classes are always kept. */
-	classNames?: Partial<Record<'grid' | 'row' | 'column' | 'label' | 'input' | 'select', string>>;
+	/** Classes to add, by part. Pass the same ones to the element. */
+	classNames?: ClassNames;
 	/**
 	 * Adds a no-JavaScript "Update address fields" submit button, named
 	 * `{name}[_refresh]`. The element removes it once it takes over. Pass
@@ -33,30 +34,31 @@ export function renderAddressHTML(value: Partial<AddressValue>, options: RenderO
 	const name = options.name || 'address';
 	const form = getAddressForm(createAddress(value), options);
 	const address = form.value;
-	const css = options.classNames || {};
-	const cls = (base: string, extra?: string) => extra ? `${ base } ${ extra }` : base;
+	const cls = (part: Parameters<typeof classFor>[0], required = false) => esc(classFor(part, options.classNames, required));
 
-	const control = (field: Field | 'country', label: string, required: boolean, autocomplete: string, choices: Option[] | undefined, examples?: string[]) => {
+	const control = (field: Field | 'country', label: string, required: boolean, autocomplete: string, choices: Option[] | undefined) => {
 		const id = `franklin-${ name }-${ field }`;
 		const attrs = `id="${ esc(id) }" name="${ esc(`${ name }[${ field }]`) }"${ required ? ' required' : '' } autocomplete="${ esc(autocomplete) }"`;
 		const current = address[field];
+		// Preferred countries appear twice; select only the first.
+		const selected = choices?.findIndex(choice => choice.value === current) ?? -1;
 		const body = choices
-			? `<select class="${ esc(cls('franklin__select', css.select)) }" ${ attrs }>${ choices.map(choice =>
-				`<option class="franklin__option" value="${ esc(choice.value) }"${ choice.disabled ? ' disabled' : '' }${ choice.value === current && !choice.disabled ? ' selected' : '' }>${ esc(choice.label) }</option>`).join('') }</select>`
-			: `<input class="${ esc(cls('franklin__input', css.input)) }" type="text" ${ attrs } value="${ esc(current) }" spellcheck="false" autocorrect="off" title="${ esc(examples ? `e.g. ${ examples.join(' or ') }` : label) }">`;
-		return `<div class="${ esc(cls('franklin__gridColumn', css.column)) }"><label class="${ esc(cls('franklin__label', css.label)) }" for="${ esc(id) }">${ esc(required ? `${ label } *` : label) }</label>${ body }</div>`;
+			? `<select class="${ cls('select') }" ${ attrs }>${ choices.map((choice, index) =>
+				`<option value="${ esc(choice.value) }"${ index === selected ? ' selected' : '' }>${ esc(choice.label) }</option>${ dividerAfter(choices, index) ? '<hr>' : '' }`).join('') }</select>`
+			: `<input class="${ cls('input') }" type="text" ${ attrs } value="${ esc(current) }" spellcheck="false" autocorrect="off">`;
+		return `<div class="${ cls('column') }"><label class="${ cls('label', required) }" for="${ esc(id) }">${ esc(label) }</label>${ body }</div>`;
 	};
 
-	const row = (columns: string) => `<div class="${ esc(cls('franklin__gridRow', css.row)) }">${ columns }</div>`;
+	const row = (columns: string) => `<div class="${ cls('row') }">${ columns }</div>`;
 
-	let html = `<div class="${ esc(cls('franklin__grid', css.grid)) }">`;
+	let html = `<div class="${ cls('grid') }">`;
 	html += row(control('country', options.labels?.country ?? 'Country', true,
 		options.section ? `${ options.section } country` : 'country',
 		getCountryOptions({ locale: options.locale, preferred: options.preferredCountries })));
 	for (const fields of form.rows) {
 		html += row(fields.map(field => {
 			const config = form.fields[field]!;
-			return control(field, config.label, config.required, config.autocomplete, config.options, config.examples);
+			return control(field, config.label, config.required, config.autocomplete, config.options);
 		}).join(''));
 	}
 	html += '</div>';
@@ -111,7 +113,7 @@ export function validateAddress(input: Partial<Record<string, unknown>>, options
 			continue;
 		}
 		const wanted = address[field].toLowerCase();
-		const choice = config.options.find(option => !option.disabled && option.value &&
+		const choice = config.options.find(option => option.value &&
 			(option.value.toLowerCase() === wanted || option.label.toLowerCase() === wanted));
 		if (choice) {
 			address = { ...address, [field]: choice.value };

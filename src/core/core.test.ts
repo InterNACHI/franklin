@@ -141,14 +141,14 @@ describe('postal codes', () => {
 });
 
 describe('getCountryOptions', () => {
-	test('lists preferred countries first, then a separator, then all countries by name', () => {
+	test('lists preferred countries first, then all countries by name', () => {
 		const options = getCountryOptions({ preferred: ['CA', 'XX', 'MX', 'CA'] });
 		expect(options.slice(0, 3)).toEqual([
-			{ value: 'CA', label: 'Canada' },
-			{ value: 'MX', label: 'Mexico' },
-			{ value: '', label: '--------------------', disabled: true },
+			{ value: 'CA', label: 'Canada', preferred: true },
+			{ value: 'MX', label: 'Mexico', preferred: true },
+			{ value: 'AF', label: 'Afghanistan' },
 		]);
-		const rest = options.slice(3).map(option => option.label);
+		const rest = options.slice(2).map(option => option.label);
 		expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
 	});
 

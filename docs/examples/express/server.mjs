@@ -1,7 +1,7 @@
 // Node/Express checkout that works with or without JavaScript.
 // npm install express @internachi/franklin
 import express from 'express';
-import { loadSubdivisions, renderAddressHTML, validateAddress } from '@internachi/franklin/core';
+import { loadSubdivisions, renderAddressHTML, validateAddress } from '@internachi/franklin';
 
 const app = express();
 app.use(express.urlencoded({ extended: true })); // parses shipping[country] into req.body.shipping.country

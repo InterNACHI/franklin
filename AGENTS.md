@@ -6,8 +6,8 @@ Franklin is a universal mailing address input that renders the right address fie
 
 This is one npm package, `@internachi/franklin`, at the repository root. It is TypeScript, built with tsdown to ESM (with types) and UMD, and has three entry points:
 
-- `src/core/` is the framework-neutral core (`@internachi/franklin/core`): `getAddressForm()` turns an address into rows, labels, required flags, autocomplete tokens, and subdivision options; `validate.ts` normalizes and checks postal codes; `detect.ts` guesses the visitor's country; `server.ts` renders and validates on the server.
-- `src/react/Address.tsx` is the React component (`@internachi/franklin`).
+- `src/core/` is the framework-neutral core (`@internachi/franklin`, from `src/index.ts`): `getAddressForm()` turns an address into rows, labels, required flags, autocomplete tokens, and subdivision options; `validate.ts` normalizes and checks postal codes; `detect.ts` guesses the visitor's country; `server.ts` renders and validates on the server.
+- `src/react/Address.tsx` is the React component (`@internachi/franklin/react`, from `src/react.ts`, marked `'use client'`).
 - `src/element/FranklinAddress.ts` is the `<franklin-address>` custom element (`@internachi/franklin/element`). `dist/element.umd.js` is the single-script embed for unpkg.
 
 Other folders:
@@ -33,7 +33,7 @@ Use Node 24 (`.node-version`) and npm. In Amp orbs, `.agents/setup` installs tha
 - `npm run test:devices` runs a smoke check of the checkout fixture on BrowserStack's real devices and old browsers (`e2e/devices/`), nightly in the Real devices workflow. Without `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` it runs in local headless Chrome. Run `npm run build` first.
 - `npm run dev` serves the docs site, which reloads on source changes.
 
-Add or update tests in `src/` alongside the code they cover. Assert what a user sees for a given country, such as which fields, labels, and required markers render. Country-specific fixes go through `getAddressForm()` in `src/core/core.test.ts`.
+Add or update tests in `src/` alongside the code they cover. Assert what a user sees for a given country, such as which fields, labels, and required markers (`franklin__label--required`) render. Country-specific fixes go through `getAddressForm()` in `src/core/core.test.ts`.
 
 ## Address data
 

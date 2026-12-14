@@ -10,7 +10,7 @@ describe('renderAddressHTML', () => {
 		document.body.innerHTML = `<form>${ renderAddressHTML({ country: 'US', address1: '1 "Main" <St>', administrative_area: 'CA' }, { name: 'shipping', section: 'shipping', refreshButton: true }) }</form>`;
 		const data = Object.fromEntries(new FormData(document.querySelector('form')!));
 		expect(data).toMatchObject({ 'shipping[country]': 'US', 'shipping[address1]': '1 "Main" <St>', 'shipping[administrative_area]': 'CA' });
-		expect(document.querySelector('label[for="franklin-shipping-administrative_area"]')!.textContent).toBe('State *');
+		expect(document.querySelector('label[for="franklin-shipping-administrative_area"]')!.textContent).toBe('State');
 		expect((document.querySelector('[name="shipping[postal_code]"]') as HTMLInputElement).autocomplete).toBe('shipping postal-code');
 		expect(document.querySelector('[data-franklin-fallback]')!.getAttribute('name')).toBe('shipping[_refresh]');
 	});
