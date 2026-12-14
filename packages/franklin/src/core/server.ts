@@ -24,9 +24,10 @@ export interface RenderOptions extends FormOptions {
  * ids, and order `<franklin-address>` renders, so the element upgrades the
  * markup in place. Put it inside `<franklin-address name="…">`.
  *
- * Fields below the top level, such as Chilean comunas, render as selects
- * only after `await loadSubdivisions(value)`; otherwise they are text
- * inputs, which still submit.
+ * Only US and Canadian regions ship with the code. For other countries,
+ * region fields and the fields below them, such as Chilean comunas, render
+ * as selects only after `await loadSubdivisions(value)`; otherwise they are
+ * text inputs, which still submit.
  */
 export function renderAddressHTML(value: Partial<AddressValue>, options: RenderOptions = {}): string {
 	const name = options.name || 'address';
@@ -83,9 +84,9 @@ export interface AddressValidation {
  * Checks a submitted address against its country's rules: a known country,
  * required fields, postal code format, and choices from the country's lists.
  * It accepts any input the fallback or the element can submit, including
- * extra fields and region names instead of codes. For lists below the top
- * level, `await loadSubdivisions(value)` first, or those fields are only
- * checked as required text.
+ * extra fields and region names instead of codes. For any country but the
+ * US and Canada, `await loadSubdivisions(value)` first, or its region
+ * fields are only checked as required text and names stay names.
  */
 export function validateAddress(input: Partial<Record<string, unknown>>, options: FormOptions = {}): AddressValidation {
 	const errors: AddressValidation['errors'] = {};

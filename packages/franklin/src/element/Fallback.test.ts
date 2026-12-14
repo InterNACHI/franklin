@@ -12,11 +12,21 @@ vi.mock('../core', async original => {
 	} };
 });
 
+// Region lists outside the US and Canada download on demand, so a failed or
+// slow download is a normal path. Tests swap in their own loader.
+type Load = (key: string) => Promise<string | undefined>;
+const lists = vi.hoisted(() => ({ load: null as null | ((key: string, real: (key: string) => Promise<string | undefined>) => Promise<string | undefined>) }));
+vi.mock('../core/subdivision-loader', async original => {
+	const real = (await original<{ default: Load }>()).default;
+	return { default: (key: string) => lists.load ? lists.load(key, real) : real(key) };
+});
+
 const { defineFranklinAddress } = await import('./FranklinAddress');
 
 afterEach(() => {
 	document.body.replaceChildren();
 	breakForm.when = () => false;
+	lists.load = null;
 });
 
 // What a server (such as a Blade component) renders: plain, submittable
@@ -127,14 +137,15 @@ describe('fallback inputs', () => {
 		expect(address1.value).toBe('10 Downing');
 	});
 
-	test('mapping a region name to its code keeps the city below it', () => {
+	test('mapping a region name to its code keeps the city below it', async () => {
 		document.body.innerHTML = genericFallback.replaceAll('franklin-address', 'franklin-address-5');
 		field('country').value = 'CL';
 		field('administrative_area').value = 'Metropolitana de Santiago';
 		field('locality').value = 'Providencia';
 		defineFranklinAddress('franklin-address-5');
 
-		expect(field('administrative_area').value).toBe('RM');
+		// Chile's regions load on demand; the name maps once they arrive.
+		await vi.waitFor(() => expect(field('administrative_area').value).toBe('RM'));
 		expect(submitted()).toMatchObject({ 'shipping[administrative_area]': 'RM', 'shipping[locality]': 'Providencia' });
 	});
 
@@ -156,5 +167,46 @@ describe('fallback inputs', () => {
 		expect(postcode.className).toBe('tw-input');
 		expect(postcode.labels![0].textContent).toBe('Postal Code *');
 		expect(postcode.required).toBe(true);
+	});
+});
+
+describe('region lists that load on demand', () => {
+	const page = (tag: string, country: string) => genericFallback
+		.replaceAll('franklin-address', tag)
+		.replace('value="US" selected', 'value="US"')
+		.replace('<option value="CL">Chile</option>', `<option value="CL">Chile</option><option value="${ country }" selected>${ country }</option>`);
+
+	test('a failed download leaves the region a required text input that submits', async () => {
+		lists.load = (key, real) => key.startsWith('MX') ? Promise.reject(new Error('offline')) : real(key);
+		document.body.innerHTML = page('franklin-address-6', 'MX');
+		defineFranklinAddress('franklin-address-6');
+		await new Promise(resolve => setTimeout(resolve, 0));
+
+		const region = field('administrative_area');
+		expect(document.querySelector('franklin-address-6')!.hasAttribute('enhanced')).toBe(true);
+		expect(region.tagName).toBe('INPUT');
+		expect(region.required).toBe(true);
+
+		region.value = 'Jalisco';
+		region.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(submitted()).toMatchObject({ 'shipping[country]': 'MX', 'shipping[administrative_area]': 'Jalisco' });
+	});
+
+	test('a slow download keeps what the customer typed and maps it to a code once it arrives', async () => {
+		let release = () => {};
+		lists.load = (key, real) => key.startsWith('JP') ? new Promise(resolve => {
+			release = () => resolve(real(key));
+		}) : real(key);
+		document.body.innerHTML = page('franklin-address-7', 'JP');
+		defineFranklinAddress('franklin-address-7');
+
+		const region = field('administrative_area');
+		expect(region.tagName).toBe('INPUT');
+		region.value = 'Tokyo';
+		region.dispatchEvent(new Event('input', { bubbles: true }));
+
+		release();
+		await vi.waitFor(() => expect(field('administrative_area').tagName).toBe('SELECT'));
+		expect(submitted()).toMatchObject({ 'shipping[country]': 'JP', 'shipping[administrative_area]': '13' });
 	});
 });

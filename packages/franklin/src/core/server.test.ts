@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { createAddress, loadSubdivisions } from './address';
 import { renderAddressHTML, validateAddress } from './server';
 import { defineFranklinAddress } from '../element/FranklinAddress';
 
@@ -43,8 +44,10 @@ describe('validateAddress', () => {
 		expect(validateAddress({ country: 'US', address1: 'x', locality: 'y', administrative_area: 'Ontario', postal_code: '95014' }).errors).toEqual({ administrative_area: 'Choose a State from the list.' });
 	});
 
-	test('keeps the city when a region name converts to a code', () => {
-		const result = validateAddress({ country: 'CL', address1: 'Av. Providencia 1', administrative_area: 'Metropolitana de Santiago', locality: 'Providencia' });
+	test('keeps the city when a region name converts to a code', async () => {
+		const input = { country: 'CL', address1: 'Av. Providencia 1', administrative_area: 'Metropolitana de Santiago', locality: 'Providencia' };
+		await loadSubdivisions(createAddress(input));
+		const result = validateAddress(input);
 		expect(result.address).toMatchObject({ administrative_area: 'RM', locality: 'Providencia' });
 	});
 });

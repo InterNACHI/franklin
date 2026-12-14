@@ -23,6 +23,13 @@ vi.mock('../core', async original => {
 	};
 });
 
+// Region lists outside the US and Canada download on demand.
+const lists = vi.hoisted(() => ({ fail: '' }));
+vi.mock('../core/subdivision-loader', async original => {
+	const real = (await original<{ default: (key: string) => Promise<string | undefined> }>()).default;
+	return { default: (key: string) => lists.fail && key.startsWith(lists.fail) ? Promise.reject(new Error('offline')) : real(key) };
+});
+
 const { Address } = await import('../index');
 
 const submitted = (container: HTMLElement) => Object.fromEntries(
@@ -41,6 +48,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	fault.form = () => false;
 	fault.normalize = false;
+	lists.fail = '';
 });
 
 describe('Address error boundary', () => {
@@ -87,5 +95,20 @@ describe('Address error boundary', () => {
 		expect(container.querySelector('.franklin__grid--plain')).not.toBeNull();
 		expect(submitted(container)).toMatchObject({ 'address[country]': 'NL', 'address[postal_code]': '5482kl' });
 		expect(reportError).toHaveBeenCalledOnce();
+	});
+});
+
+describe('Address region lists', () => {
+	test('a failed download leaves the region a required text input that submits', async () => {
+		lists.fail = 'MX';
+		const { container } = render(<Address name="shipping" autodetect={ false } defaultCountry="MX" />);
+		await new Promise(resolve => setTimeout(resolve, 0));
+
+		const region = screen.getByLabelText('State *') as HTMLInputElement;
+		expect(region.tagName).toBe('INPUT');
+		expect(region.required).toBe(true);
+		fireEvent.change(region, { target: { value: 'Jalisco' } });
+		expect(submitted(container)).toMatchObject({ 'shipping[country]': 'MX', 'shipping[administrative_area]': 'Jalisco' });
+		expect(reportError).not.toHaveBeenCalled();
 	});
 });

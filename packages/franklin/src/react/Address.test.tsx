@@ -92,9 +92,11 @@ describe('Address', () => {
 		expect(zip.validationMessage).toMatch(/^Enter a valid ZIP Code, such as /);
 	});
 
-	test('loads Chilean comunas once a region is chosen', async () => {
+	test('loads Chilean regions, then comunas once a region is chosen', async () => {
 		render(<Address defaultCountry="CL" autodetect={ false } />);
 
+		// Chile's regions load on demand, like every country's but the US and Canada.
+		await waitFor(() => expect(screen.getByLabelText('Region *').tagName).toBe('SELECT'));
 		const region = screen.getByLabelText('Region *') as HTMLSelectElement;
 		expect([...region.options].slice(1, 3).map(option => option.value)).toEqual(['AP', 'TA']);
 		expect(screen.getByLabelText('Commune *').tagName).toBe('INPUT');

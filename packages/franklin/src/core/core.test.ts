@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { changeAddress, createAddress, detectCountries, getAddressForm, getCountryOptions, normalizeField, validateField } from './index';
+import { changeAddress, createAddress, detectCountries, getAddressForm, getCountryOptions, loadSubdivisions, normalizeField, validateField } from './index';
+import type { AddressValue, FormOptions } from './index';
 
 const labels = (country: string) => {
 	const form = getAddressForm(createAddress({ country }));
 	return Object.fromEntries(Object.values(form.fields).map(field => [field!.name, field!.label]));
+};
+
+// Only US and Canadian region lists ship in the base bundle; load the rest.
+const loadedForm = async (value: AddressValue, options?: FormOptions) => {
+	await loadSubdivisions(value, options);
+	return getAddressForm(value, options);
 };
 
 describe('country formats', () => {
@@ -20,8 +27,8 @@ describe('country formats', () => {
 		]);
 	});
 
-	test('switches to the local layout and names for the country\'s language', () => {
-		const form = getAddressForm(createAddress({ country: 'JP' }), { locale: 'ja-JP' });
+	test('switches to the local layout and names for the country\'s language', async () => {
+		const form = await loadedForm(createAddress({ country: 'JP' }), { locale: 'ja-JP' });
 		expect(form.rows[0]).toEqual(['postal_code']);
 		expect(form.fields.administrative_area!.options!.find(option => '13' === option.value)!.label).toBe('東京都');
 
@@ -29,21 +36,35 @@ describe('country formats', () => {
 		expect(english.fields.administrative_area!.options!.find(option => '13' === option.value)!.label).toBe('Tokyo');
 	});
 
-	test('keeps the data\'s order for numeric subdivision codes', () => {
-		const options = getAddressForm(createAddress({ country: 'JP' })).fields.administrative_area!.options!;
+	test('keeps the data\'s order for numeric subdivision codes', async () => {
+		const options = (await loadedForm(createAddress({ country: 'JP' }))).fields.administrative_area!.options!;
 		expect(options.slice(1, 3)).toEqual([{ value: '01', label: 'Hokkaido' }, { value: '02', label: 'Aomori' }]);
 	});
 
-	test('lists Chilean regions north to south', () => {
-		const options = getAddressForm(createAddress({ country: 'CL' })).fields.administrative_area!.options!;
+	test('lists Chilean regions north to south', async () => {
+		const options = (await loadedForm(createAddress({ country: 'CL' }))).fields.administrative_area!.options!;
 		expect(options.map(option => option.value).slice(1)).toEqual(
 			['AP', 'TA', 'AN', 'AT', 'CO', 'VS', 'RM', 'LI', 'ML', 'NB', 'BI', 'AR', 'LR', 'LL', 'AI', 'MA']
 		);
 	});
 
-	test('asks for the comuna list once a region is chosen', () => {
-		expect(getAddressForm(createAddress({ country: 'CL' })).pending).toEqual([]);
-		expect(getAddressForm(createAddress({ country: 'CL', administrative_area: 'RM' })).pending).toEqual(['CL|RM']);
+	test('ships US and Canadian regions and loads other countries\' on demand', async () => {
+		expect(getAddressForm(createAddress({ country: 'US' })).fields.administrative_area!.options).toHaveLength(63);
+		expect(getAddressForm(createAddress({ country: 'CA' })).pending).toEqual([]);
+
+		const mexico = createAddress({ country: 'MX' });
+		expect(getAddressForm(mexico).pending).toEqual(['MX']);
+		expect(getAddressForm(mexico).fields.administrative_area!.options).toBeUndefined();
+		const loaded = await loadedForm(mexico);
+		expect(loaded.pending).toEqual([]);
+		expect(loaded.fields.administrative_area!.options!.find(option => 'JAL' === option.value)!.label).toBe('Jalisco');
+	});
+
+	test('loads comunas with Chile\'s regions, so choosing a region needs no second load', async () => {
+		await loadedForm(createAddress({ country: 'CL' }));
+		const form = getAddressForm(createAddress({ country: 'CL', administrative_area: 'RM' }));
+		expect(form.pending).toEqual([]);
+		expect(form.fields.locality!.options!.map(option => option.value)).toContain('Providencia');
 	});
 
 	test('fills country defaults and falls back for unknown countries', () => {

@@ -257,8 +257,15 @@ export class FranklinAddress extends HTMLElement {
 				old.value = fresh.value;
 			}
 			const label = fresh.labels?.[0] ?? grid.querySelector(`label[for="${ CSS.escape(fresh.id) }"]`);
-			if (old.labels?.[0] && label) {
-				old.labels[0].textContent = label.textContent;
+			const oldLabel = old.labels?.[0];
+			if (oldLabel && label) {
+				if (oldLabel.contains(old)) {
+					// The label wraps its control, so replace only its text.
+					[...oldLabel.childNodes].filter(node => Node.TEXT_NODE === node.nodeType).forEach(node => node.remove());
+					oldLabel.prepend(`${ label.textContent } `);
+				} else {
+					oldLabel.textContent = label.textContent;
+				}
 			}
 		});
 		return true;
