@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { Address } from '@internachi/franklin';
-import tested_countries from './tested-countries.json';
-import Flag from 'react-country-flag';
+import { Address } from '@internachi/franklin/react';
 import Docs from './Docs.jsx';
 
 export default function App() {
@@ -12,8 +10,6 @@ export default function App() {
 			return {};
 		}
 	});
-	
-	const feedback_requested = -1 !== tested_countries.indexOf(data.country);
 	
 	return (
 		<div className="min-h-screen flex flex-col">
@@ -37,30 +33,17 @@ export default function App() {
 						Check it out on GitHub
 					</a>
 					
-					<div className="my-12">
-						<p className="text-base font-semibold opacity-70">
-							We rely on community feedback! So far, Franklin has been confirmed in:
-						</p>
-						
-						<div className="space-x-2">
-							{ tested_countries.map(country_code =>
-								<Flag key={ country_code } countryCode={ country_code } style={ { fontSize: 20 } } />
-							) }
-						</div>
-					</div>
-				
 				</div>
 					<div className="md:w-1/2 mx-4 md:mx-0">
 					<form action="" method="get" className="bg-white rounded-sm p-8">
 						<Address
-							asJSON={true}
 							value={ data }
 							onChange={ value => setData(value) }
 							classNames={ {
 								select: "block w-full mt-1 rounded-md border-gray-300 shadow-xs focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50",
 								grid: "space-y-2",
-								gridRow: "flex space-x-2",
-								gridColumn: "flex-1",
+								row: "flex space-x-2",
+								column: "flex-1",
 								label: "block",
 								input: "mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50"
 							} }
@@ -72,33 +55,9 @@ export default function App() {
 							</button>
 						</div>
 						
-						<div className="mt-12 pt-6 border-t border-gray-100 space-y-4" style={ { display: feedback_requested ? 'none' : 'block' } }>
-							<p>
-								<span className="font-semibold">We haven't confirmed that Franklin works in your country yet. </span>
-								If you have a moment, we'd really appreciate your feedback!
-							</p>
-							<div className="flex space-x-2">
-								<a
-									className="inline-flex font-bold items-center px-3 py-2 border border-transparent shadow-xs text-sm leading-4 rounded-md text-green-900 hover:text-white bg-green-100 hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-									href="https://github.com/InterNACHI/franklin/discussions"
-								>
-									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-4 fill-current mr-2">
-										<path d="M173.898 439.404l-166.4-166.4c-9.997-9.997-9.997-26.206 0-36.204l36.203-36.204c9.997-9.998 26.207-9.998 36.204 0L192 312.69 432.095 72.596c9.997-9.997 26.207-9.997 36.204 0l36.203 36.204c9.997 9.997 9.997 26.206 0 36.204l-294.4 294.401c-9.998 9.997-26.207 9.997-36.204-.001z" />
-									</svg>
-									This looks right!
-								</a>
-								<a
-									className="inline-flex items-center px-3 py-2 font-bold border border-transparent hover:shadow-xs text-sm leading-4 rounded-md text-red-900 hover:text-white bg-transparent hover:bg-red-600 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-									href={`https://github.com/InterNACHI/franklin/issues/new?assignees=&labels=&template=address-format-issue.md&title=%5B${data.country}%5D+Address+Format+Issue`}
-								>
-									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 512" className="h-4 fill-current mr-2">
-										<path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z" />
-									</svg>
-									Report an issue
-								</a>
-							</div>
-						</div>
-					
+						<p className="mt-8 pt-6 border-t border-gray-100">
+							Something wrong for your country? <a className="underline text-blue-600" href={`https://github.com/InterNACHI/franklin/issues/new?template=address-format-issue.md&title=%5B${ data.country || '' }%5D+Address+format`}>Report it</a>.
+						</p>
 					</form>
 					<div className="bg-black opacity-90 rounded-sm p-8 mt-4">
 						<pre

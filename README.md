@@ -1,72 +1,76 @@
 # Franklin
 
-[Try out the demo](https://internachi.github.io/franklin/)
+[Try the demo](https://internachi.github.io/franklin/)
 
-Franklin is a universal address input for the modern web. It is a **work-in-progress
-project** and should not be used or relied on in any way yet!
+Franklin is an address input that renders the right fields for every country: their order,
+labels, required rules, postal code formats, and region lists. It ships as a React component,
+a custom element for any page, and a framework-neutral core for servers.
 
-Franklin does not apply any styling to your components by default. You can target each
-element by a class name like `franklin__label` or apply your own CSS classes if you're
-using something like [Tailwind](https://tailwindcss.com/).
+Country formats and region codes come from
+[commerceguys/addressing](https://github.com/commerceguys/addressing), the library behind
+[Laravel Addressing](https://github.com/glhd/laravel-addressing), so a server using either one
+accepts what Franklin submits.
 
-## 🚨 Feedback Encouraged 🚨
+## Usage
 
-If you live in a country where you regularly have to fight with address inputs, we'd love
-your feedback. Please [try out the demo](https://internachi.github.io/franklin/) and 
-[submit an issue](https://github.com/InterNACHI/franklin/issues) or 
-[join a discussion](https://github.com/InterNACHI/franklin/discussions) if you find something
-that doesn't work as you would expect!
-
-## Packages
-
-### `@internachi/franklin`
-
-Franklin is implemented in React, and `@internachi/franklin` publishes the React component
-for use in your project.
-
-### `@internachi/franklin-standalone`
-
-You can also install `@internachi/franklin-standalone` if you're not using React. This bundles
-[preact](https://preactjs.com/) and publishes a `Franklin()` method that can be used:
-
-```js
-Franklin(document.getElementById("address"), {
-	// Apply some basic Tailwind CSS to the elements
-	classNames: {
-		container: 'antialiased',
-		select: 'block w-full mt-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50',
-		grid: 'space-y-2 my-4',
-		gridRow: 'flex space-x-2',
-		gridColumn: 'flex-1',
-		label: 'block',
-		input: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50',
-	}
-});
+```sh
+npm install @internachi/franklin
 ```
 
-## TODO:
+- `@internachi/franklin/react` exports the `<Address>` component (React 18 or 19).
+- `@internachi/franklin/element` registers the `<franklin-address>` custom element.
+- `@internachi/franklin` exports the core: `getAddressForm()`, `normalizeField()`,
+  `validateField()`, and, for servers, `renderAddressHTML()` and `validateAddress()`.
 
-- Allow for "common countries" so you can put your most common countries at top of list
-- Controlled / uncontrolled inputs
-- More styling control at an input-by-input level
-- Explore wrapping in web component / jQuery plugin
-- Allow passing IDs
-- Validation
+```jsx
+import { Address } from '@internachi/franklin/react';
+
+<Address name="shipping" section="shipping" preferredCountries={ ['US', 'CA'] } onChange={ setAddress } />
+```
+
+Without a build step, load one pinned script and put your server's fields inside the element:
+
+```html
+<script src="https://unpkg.com/@internachi/franklin@1.0.0/dist/element.umd.js"></script>
+
+<form method="post">
+	<franklin-address name="shipping" section="shipping" preferred-countries="US,CA">
+		<!-- controls named shipping[country], shipping[address1], …, from renderAddressHTML() or your own markup -->
+	</franklin-address>
+</form>
+```
+
+The element upgrades those controls in place, so the form still works if JavaScript is off or the
+script fails. [`docs/examples/`](docs/examples/) shows this for plain HTML, Express, Next.js, and
+Laravel. The [demo site](https://internachi.github.io/franklin/) documents every prop, attribute,
+and event.
+
+Every country submits the same names (`country`, `address1`, `address2`, `administrative_area`,
+`locality`, `sublocality`, `postal_code`, `sorting_code`), and list fields submit codes, such as
+`CA` for California or `13` for Tokyo.
+
+Franklin adds no styles. Each part has a `franklin__*` class, required labels get
+`franklin__label--required`, and `classNames` (or the element's `class-names` attribute) adds
+your own, such as Tailwind's.
+
+When a visitor presses Back after submitting, browsers often show the form empty. Franklin saves
+the address for the tab when the page is hidden and puts it back only on a Back or Forward visit.
+
+Found a country Franklin gets wrong? [Open an issue](https://github.com/InterNACHI/franklin/issues/new?template=address-format-issue.md).
 
 ## Development
 
-Franklin uses [pnpm](https://pnpm.io/) workspaces and Node 24 (see `.node-version`).
+Franklin uses npm and Node 24 (see `.node-version`).
 
-- `pnpm install` installs everything
-- `pnpm dev` rebuilds the packages on change and serves the docs site
-- `pnpm test` runs the test suite with Vitest
-- `pnpm lint` lints with oxlint
-- `pnpm build` builds the packages and the docs site
-- `pnpm build-data` downloads Google's address data and regenerates `packages/franklin/data.json`
+- `npm ci` installs everything
+- `npm run dev` serves the docs site, which reloads as you edit `src/`
+- `npm test` runs the unit tests with Vitest
+- `npm run test:browsers` runs the browser tests with Playwright (build first)
+- `npm run check` runs lint, type checks, tests, build, and publint, as CI does
+- `npm run build-data` regenerates `src/data/` from commerceguys/addressing
 
 ## Releasing
 
-Releases use [Changesets](https://github.com/changesets/changesets). Run `pnpm changeset` to describe a
-change in a pull request. Once merged, a "Version Packages" pull request collects pending changesets, and
-merging that one publishes both packages to npm from GitHub Actions. The docs site deploys to GitHub Pages
-on every push to `main`.
+Bump the version in `package.json` in a pull request. After it merges, publish a GitHub release tagged
+`v<version>` from `main` and let GitHub generate the notes; the Release workflow checks and publishes
+it to npm. The docs site deploys to GitHub Pages on every push to `main`.

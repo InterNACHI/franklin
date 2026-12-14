@@ -39,23 +39,18 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "    node $(node -v)"
 done_step
 
-# Use the pnpm version in package.json's packageManager field. The orb usually
-# has it already; otherwise install it with npm, since newer Node has no corepack.
-step "pnpm"
-pnpm_version="$(jq -r '.packageManager | sub("^pnpm@"; "") | sub("\\+.*$"; "")' package.json)"
-if [ "$(pnpm -v 2>/dev/null || true)" != "$pnpm_version" ]; then
-	npm install -g --silent "pnpm@$pnpm_version"
-	ln -sfn "$node_dir/bin/pnpm" "$HOME/.local/bin/pnpm"
-fi
-echo "    pnpm $(pnpm -v)"
+step "npm ci"
+npm ci --no-audit --no-fund
 done_step
 
-step "pnpm install"
-CI=true pnpm install --frozen-lockfile
+# The browser tests serve the built package and docs site.
+step "Build"
+npm run build
 done_step
 
-# The docs site imports @internachi/franklin from its dist folder, so build the
-# component once for the demo service.
-step "Build @internachi/franklin"
-pnpm --filter @internachi/franklin build
+# Chromium, Firefox, and WebKit for `npm run test:browsers`, with the system
+# libraries they need. Skips the download when this Playwright's builds are
+# already in ~/.cache/ms-playwright.
+step "Playwright browsers"
+sudo -E env PATH="$PATH" npx playwright install --with-deps chromium firefox webkit >/dev/null
 done_step

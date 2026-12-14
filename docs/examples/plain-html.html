@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  The smallest fallback: six generic fields that cover every country's
+  required fields. Works with any server. When the script runs, the element
+  replaces them with the chosen country's fields.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Checkout</title>
+	<script type="module" src="https://unpkg.com/@internachi/franklin@1.0.0/dist/element.js"></script>
+</head>
+<body>
+	<form method="post" action="/checkout">
+		<franklin-address name="shipping" section="shipping" preferred-countries="US,CA">
+			<p>
+				<label for="shipping-country">Country *</label>
+				<select id="shipping-country" name="shipping[country]" required autocomplete="shipping country">
+					<option value="US" selected>United States</option>
+					<option value="CA">Canada</option>
+					<option value="GB">United Kingdom</option>
+					<!-- … every country your checkout accepts, by ISO code -->
+				</select>
+			</p>
+			<p>
+				<label for="shipping-address1">Address *</label>
+				<input id="shipping-address1" name="shipping[address1]" required autocomplete="shipping address-line1">
+			</p>
+			<p>
+				<label for="shipping-address2">Address line 2</label>
+				<input id="shipping-address2" name="shipping[address2]" autocomplete="shipping address-line2">
+			</p>
+			<p>
+				<label for="shipping-locality">City / Town</label>
+				<input id="shipping-locality" name="shipping[locality]" autocomplete="shipping address-level2">
+			</p>
+			<p>
+				<label for="shipping-administrative_area">State / Province / Region</label>
+				<input id="shipping-administrative_area" name="shipping[administrative_area]" autocomplete="shipping address-level1">
+			</p>
+			<p>
+				<label for="shipping-postal_code">Postal code</label>
+				<input id="shipping-postal_code" name="shipping[postal_code]" autocomplete="shipping postal-code">
+			</p>
+		</franklin-address>
+
+		<button type="submit">Place order</button>
+	</form>
+</body>
+</html>

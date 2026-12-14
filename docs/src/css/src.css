@@ -2,7 +2,7 @@
 @plugin "@tailwindcss/forms";
 
 /* The docs render the Franklin component from its built package. */
-@source "../../../packages/franklin/src";
+@source "../../../src";
 
 /*
  * Tailwind 4 changed the default font stack and border color; keep the
@@ -68,4 +68,9 @@
 
 .token.comment {
 	@apply text-gray-400;
+}
+
+/* Franklin marks required labels with a class; show it as an asterisk. */
+.franklin__label--required::after {
+	content: " *";
 }

@@ -1,0 +1,53 @@
+name: Real devices
+
+# Runs e2e/devices/smoke.mjs on BrowserStack every night and on demand:
+# real iPhones from iOS 15, Safari 15.6, Chrome 109, Firefox ESR, Edge, and
+# Android. Needs the BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
+# repository secrets.
+
+on:
+  schedule:
+    - cron: '0 7 * * *' # 2 or 3 a.m. Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    # Forks have no BrowserStack account.
+    if: github.repository == 'InterNACHI/franklin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      BROWSERSTACK_BUILD: franklin ${{ github.ref_name }} ${{ github.run_number }}
+    steps:
+      # Until the secrets exist, skip with a warning instead of failing
+      # every night.
+      - name: Check for BrowserStack credentials
+        id: credentials
+        run: |
+          if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
+            echo "::warning::Skipped: add the BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY repository secrets."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.credentials.outputs.present
+        uses: actions/checkout@v7
+      - if: steps.credentials.outputs.present
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - if: steps.credentials.outputs.present
+        run: npm ci
+      - if: steps.credentials.outputs.present
+        run: npm run build
+      - if: steps.credentials.outputs.present
+        run: npm run test:devices
