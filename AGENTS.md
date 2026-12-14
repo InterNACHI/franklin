@@ -28,6 +28,8 @@ Use Node 24 (`.node-version`) and the pnpm version in `package.json`'s `packageM
 - `pnpm build` builds both packages and the docs site.
 - `pnpm -r typecheck` runs `tsc`.
 - `pnpm check` runs lint, type checks, tests, build, and publint, as CI does. Run it before handing off a change.
+- `pnpm test:browsers` runs `e2e/` with Playwright in Chromium, Firefox, and WebKit, on desktop and as iPhone and Android, against the built files, so run `pnpm build` first. CI runs it as a separate job. `.agents/setup` installs the browsers; elsewhere run `pnpm exec playwright install --with-deps chromium firefox webkit`.
+- `pnpm test:devices` runs a smoke check of the checkout fixture on BrowserStack's real devices and old browsers (`e2e/devices/`), nightly in the Real devices workflow. Without `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` it runs in local headless Chrome. Run `pnpm build` first.
 - `pnpm dev` rebuilds the packages on change and serves the docs site.
 
 Add or update tests in `packages/franklin/src` alongside the code they cover. Assert what a user sees for a given country, such as which fields, labels, and required markers render. Country-specific fixes go through `getAddressForm()` in `src/core/core.test.ts`.

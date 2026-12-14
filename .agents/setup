@@ -59,3 +59,10 @@ done_step
 step "Build @internachi/franklin"
 pnpm --filter @internachi/franklin build
 done_step
+
+# Chromium, Firefox, and WebKit for `pnpm test:browsers`, with the system
+# libraries they need. Skips the download when this Playwright's builds are
+# already in ~/.cache/ms-playwright.
+step "Playwright browsers"
+sudo -E env PATH="$PATH" pnpm exec playwright install --with-deps chromium firefox webkit >/dev/null
+done_step
