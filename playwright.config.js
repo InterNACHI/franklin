@@ -7,8 +7,9 @@ const ci = !!process.env.CI;
 // uses (Plausible, last 6 months): desktop Chrome and Edge (Chromium),
 // Safari on macOS, iPhone (every iOS browser and in-app webview is WebKit),
 // Android Chrome and Samsung Internet (Chromium), and Firefox.
-// Playwright ships one current build of each engine, so older versions in
-// the browserslist field of package.json are not covered here.
+// Playwright ships one current build of each engine, so older versions,
+// down to the Chrome 109 and Safari 15.6 that internachi/www supports, are
+// left to the BrowserStack check in e2e/devices.
 export default defineConfig({
 	testDir: 'e2e',
 	fullyParallel: true,

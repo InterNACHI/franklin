@@ -8,6 +8,8 @@
 // try changes to this script. Run `npm run build` first. Exits 1 if any
 // platform fails.
 import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Local } from 'browserstack-local';
 import { Builder, By, until } from 'selenium-webdriver';
@@ -49,7 +51,10 @@ async function smoke(driver) {
 		}
 	};
 
-	await driver.get(`${ origin }/fixtures/checkout.html`);
+	// ?cache lets the browser keep the page in its back/forward cache, which
+	// Playwright turns off, so Back here tests a bfcache restore where the
+	// browser offers one.
+	await driver.get(`${ origin }/fixtures/checkout.html?cache`);
 	try {
 		await driver.wait(until.elementLocated(By.css('franklin-address[enhanced]')), 20000);
 	} catch {
@@ -88,6 +93,7 @@ async function smoke(driver) {
 	await driver.wait(until.elementLocated(By.css('franklin-address[enhanced]')), 20000);
 	await driver.wait(async () => '1750 30th St' === await value('address1'), 5000)
 		.catch(async () => check(false, `after Back, the street was "${ await value('address1') }"`));
+	return { bfcache: await js('return window.restoredFromCache;') };
 }
 
 async function session(platform) {
@@ -119,8 +125,7 @@ async function run(platform) {
 	let result;
 	try {
 		driver = await session(platform);
-		await smoke(driver);
-		result = { platform: platform.name, ok: true };
+		result = { platform: platform.name, ok: true, ...await smoke(driver) };
 	} catch (error) {
 		result = { platform: platform.name, ok: false, error: error.message.split('\n')[0] };
 	}
@@ -132,7 +137,7 @@ async function run(platform) {
 	return result;
 }
 
-const server = spawn(process.execPath, [new URL('../serve.mjs', import.meta.url).pathname], { env: { ...process.env, PORT: String(port) }, stdio: 'inherit' });
+const server = spawn(process.execPath, [fileURLToPath(new URL('../serve.mjs', import.meta.url))], { env: { ...process.env, PORT: String(port) }, stdio: 'inherit' });
 const tunnel = new Local();
 try {
 	if (remote) {
@@ -145,11 +150,18 @@ try {
 	await Promise.all(Array.from({ length: parallel }, async () => {
 		for (let platform; (platform = queue.shift());) {
 			const result = await run(platform);
-			console.log(`${ result.ok ? 'pass' : 'FAIL' }  ${ result.platform }${ result.ok ? '' : `: ${ result.error }` }`);
+			console.log(`${ result.ok ? 'pass' : 'FAIL' }  ${ result.platform }${ result.ok ? `, Back ${ result.bfcache ? 'from' : 'without' } bfcache` : `: ${ result.error }` }`);
 			results.push(result);
 		}
 	}));
 	process.exitCode = results.every(result => result.ok) ? 0 : 1;
+	if (process.env.GITHUB_STEP_SUMMARY) {
+		const rows = results.map(result => `| ${ result.platform } | ${ result.ok ? 'pass' : `**fail**: ${ result.error }` } | ${ result.ok ? (result.bfcache ? 'yes' : 'no') : '' } |`);
+		appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+			'| Platform | Result | Back restored from bfcache |', '| --- | --- | --- |', ...rows, '',
+			'Selects are set by script, not through each device\'s native picker, so a pass does not show that the pickers work.', '',
+		].join('\n'));
+	}
 } finally {
 	if (remote) {
 		await promisify(tunnel.stop.bind(tunnel))().catch(() => {});

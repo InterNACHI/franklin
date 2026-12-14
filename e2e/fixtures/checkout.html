@@ -7,13 +7,15 @@
 <!--
 	A checkout form as a server would render it: real, named inputs inside
 	<franklin-address>. ?load= picks how the element script arrives:
-	module (default), head-classic (UMD in <head>), or none.
+	module (default) or head-classic (UMD in <head>).
 -->
 <script>
 	// Recorded for e2e/devices/smoke.mjs, which can't listen to the page the
 	// way Playwright does.
 	window.franklinErrors = [];
 	window.pageErrors = [];
+	window.restoredFromCache = false;
+	addEventListener('pageshow', event => (window.restoredFromCache ||= event.persisted));
 	addEventListener('franklin-error', event => window.franklinErrors.push(event.detail.phase));
 	addEventListener('error', event => window.pageErrors.push(String(event.message || event.error)));
 	addEventListener('unhandledrejection', event => window.pageErrors.push(String(event.reason)));
@@ -48,7 +50,7 @@
 	<button type="submit" id="place-order">Place order</button>
 </form>
 <script>
-	if (!/load=(none|head-classic)/.test(location.search)) {
+	if (!/load=head-classic/.test(location.search)) {
 		const script = document.createElement('script');
 		script.type = 'module';
 		script.src = '/dist/element.js';

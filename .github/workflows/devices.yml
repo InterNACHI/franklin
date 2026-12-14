@@ -28,17 +28,26 @@ jobs:
       BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
       BROWSERSTACK_BUILD: franklin ${{ github.ref_name }} ${{ github.run_number }}
     steps:
+      # Until the secrets exist, skip with a warning instead of failing
+      # every night.
       - name: Check for BrowserStack credentials
+        id: credentials
         run: |
           if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
-            echo "::error::Add the BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY repository secrets."
-            exit 1
+            echo "::warning::Skipped: add the BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY repository secrets."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - if: steps.credentials.outputs.present
+        uses: actions/checkout@v7
+      - if: steps.credentials.outputs.present
+        uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:devices
+      - if: steps.credentials.outputs.present
+        run: npm ci
+      - if: steps.credentials.outputs.present
+        run: npm run build
+      - if: steps.credentials.outputs.present
+        run: npm run test:devices

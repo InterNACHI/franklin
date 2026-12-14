@@ -4,7 +4,8 @@ import { expect, test } from './test.js';
 // Every case ends with the same check: the form submits the address.
 
 const submitted = async page => {
-	await page.waitForURL(/received\.html/);
+	// A blocked submit fails fast instead of waiting out the test.
+	await page.waitForURL(/received\.html/, { timeout: 5000 });
 	return Object.fromEntries(new URL(page.url()).searchParams);
 };
 
@@ -18,6 +19,18 @@ const fillUS = async page => {
 		await state.fill('CO');
 	}
 	await page.getByLabel(/^ZIP|^Zip/i).fill('80301');
+};
+
+// Serves a fixture with its markup changed, as a different server would
+// render it.
+const rewrite = (page, url, change) => page.route(url, async route => {
+	const response = await route.fetch();
+	await route.fulfill({ response, body: change(await response.text()) });
+});
+
+const submit = async (page, fields) => {
+	await page.locator('#place-order').click();
+	expect(await submitted(page)).toMatchObject(Object.fromEntries(Object.entries(fields).map(([name, value]) => [`shipping[${ name }]`, value])));
 };
 
 const enhanced = page => expect(page.locator('franklin-address select[name="shipping[administrative_area]"]')).toBeVisible();
@@ -129,6 +142,29 @@ test.describe('fallback', () => {
 		await expect(page.locator('[name="shipping[locality]"]')).toHaveValue('Boulder');
 	});
 
+	// Browser autofill can set values without the input events typing fires,
+	// and may fill a region text field with a code.
+	test('keeps what autofill put in the fields before the script arrived', async ({ page }) => {
+		let release;
+		const held = new Promise(resolve => (release = resolve));
+		await page.route('**/dist/element.js', async route => {
+			await held;
+			await route.continue();
+		});
+		await page.goto('/fixtures/checkout.html', { waitUntil: 'domcontentloaded' });
+		await page.evaluate(() => {
+			const set = (name, value) => (document.querySelector(`[name="shipping[${ name }]"]`).value = value);
+			set('address1', '1750 30th St');
+			set('locality', 'Boulder');
+			set('administrative_area', 'CO');
+			set('postal_code', '80301');
+		});
+		release();
+		await enhanced(page);
+		await expect(page.locator('select[name="shipping[administrative_area]"]')).toHaveValue('CO');
+		await expectAddress(page);
+	});
+
 	test('a classic script in <head> renders one set of fields', async ({ page }) => {
 		await page.goto('/fixtures/checkout.html?load=head-classic');
 		await enhanced(page);
@@ -186,5 +222,109 @@ test.describe('fallback', () => {
 				'shipping[locality]': 'Santiago',
 			});
 		});
+	});
+
+	test.describe('a render fails after the upgrade', () => {
+		test.use({ allowedErrors: [/injected render failure/] });
+
+		test('plain fields that submit replace it', async ({ page }) => {
+			await page.goto('/fixtures/checkout.html');
+			await enhanced(page);
+			// The next replaceChildren() call, the element swapping in the
+			// country's fields, throws once.
+			await page.evaluate(() => {
+				const original = Element.prototype.replaceChildren;
+				Element.prototype.replaceChildren = function () {
+					Element.prototype.replaceChildren = original;
+					throw new Error('injected render failure');
+				};
+			});
+			await page.locator('[name="shipping[country]"]').selectOption('GB');
+			await expect.poll(() => page.evaluate(() => window.franklinErrors.length)).toBe(1);
+			await expect(page.locator('franklin-address')).not.toHaveAttribute('enhanced');
+			await page.locator('[name="shipping[address1]"]').fill('10 Downing St');
+			await page.locator('[name="shipping[locality]"]').fill('London');
+			await page.locator('[name="shipping[postal_code]"]').fill('SW1A 2AA');
+			await submit(page, { country: 'GB', address1: '10 Downing St', locality: 'London', postal_code: 'SW1A 2AA' });
+		});
+	});
+});
+
+// These cover package bugs reported to the 1.0 build thread. test()
+// keeps CI green until each fix lands, then flags the test to switch back
+// to test().
+test.describe('server markup that differs from the element\'s', () => {
+	// The server already chose the region, so the customer leaves it alone;
+	// picking one would re-render the form and hide the bug.
+	const withRegion = encodeURIComponent('{"country":"US","administrative_area":"CO"}');
+	const fillRest = async page => {
+		await page.getByLabel(/^Address \*/).fill('1750 30th St');
+		await page.getByLabel(/^City/).fill('Boulder');
+		await page.getByLabel(/^ZIP/i).fill('80301');
+	};
+
+	test('control: matching markup with a prefilled region submits it', async ({ page }) => {
+		await page.goto(`/fixtures/checkout-rendered.html?value=${ withRegion }`);
+		await enhanced(page);
+		await fillRest(page);
+		await submit(page, { country: 'US', administrative_area: 'CO' });
+	});
+
+	test.describe('with detection on, in London', () => {
+		test.use({ timezoneId: 'Europe/London' });
+
+		test('keeps the server\'s country', async ({ page }) => {
+			await rewrite(page, '**/fixtures/checkout-rendered.html*', html => html.replace(' autodetect="off"', ''));
+			await page.goto(`/fixtures/checkout-rendered.html?value=${ withRegion }`);
+			await enhanced(page);
+			await fillRest(page);
+			await submit(page, { country: 'US', administrative_area: 'CO' });
+		});
+	});
+
+	test('keeps the server\'s country when the element lists preferred countries', async ({ page }) => {
+		await rewrite(page, '**/fixtures/checkout-rendered.html*', html => html.replace('<franklin-address ', '<franklin-address preferred-countries="CA,US" '));
+		await page.goto(`/fixtures/checkout-rendered.html?value=${ withRegion }`);
+		await enhanced(page);
+		await fillRest(page);
+		await submit(page, { country: 'US', administrative_area: 'CO' });
+	});
+
+	test('keeps the server\'s region when its option labels differ', async ({ page }) => {
+		await rewrite(page, '**/fixtures/checkout-rendered.html*', html => html.replace(/>([^<>]+)<\/option>/g, (all, label) => `>${ label } (server)</option>`));
+		await page.goto(`/fixtures/checkout-rendered.html?value=${ withRegion }`);
+		await enhanced(page);
+		await fillRest(page);
+		await submit(page, { country: 'US', administrative_area: 'CO' });
+	});
+});
+
+test.describe('filling fields in page order', () => {
+	test('Brazil: the city typed before the state is kept', async ({ page }) => {
+		await page.goto('/fixtures/checkout.html');
+		await enhanced(page);
+		await page.locator('[name="shipping[country]"]').selectOption('BR');
+		await expect(page.locator('select[name="shipping[administrative_area]"]')).toBeVisible();
+		await page.locator('[name="shipping[address1]"]').fill('Rua Barão de Jaguara 1000');
+		await page.locator('[name="shipping[sublocality]"]').fill('Centro');
+		await page.locator('[name="shipping[locality]"]').fill('Campinas');
+		await page.locator('[name="shipping[administrative_area]"]').selectOption('SP');
+		await page.locator('[name="shipping[postal_code]"]').fill('13015-002');
+		await submit(page, { country: 'BR', locality: 'Campinas', administrative_area: 'SP' });
+	});
+
+	test('Colombia: a postal code entered before the department is corrected stays valid', async ({ page }) => {
+		await page.goto('/fixtures/checkout.html');
+		await enhanced(page);
+		await page.locator('[name="shipping[country]"]').selectOption('CO');
+		await expect(page.locator('select[name="shipping[administrative_area]"]')).toBeVisible();
+		await page.locator('[name="shipping[address1]"]').fill('Calle 10 # 40-20');
+		await page.locator('[name="shipping[locality]"]').fill('Medellín');
+		await page.locator('[name="shipping[administrative_area]"]').selectOption('DC');
+		const postcode = page.locator('[name="shipping[postal_code]"]');
+		await postcode.fill('050001');
+		await postcode.blur();
+		await page.locator('[name="shipping[administrative_area]"]').selectOption('ANT');
+		await submit(page, { country: 'CO', administrative_area: 'ANT', postal_code: '050001' });
 	});
 });
