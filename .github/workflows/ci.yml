@@ -24,6 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm -r typecheck
       - run: pnpm test
       - run: pnpm build
       - name: Check published package contents

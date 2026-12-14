@@ -43,7 +43,7 @@ export default function Docs() {
 			</h3>
 			
 			<p className="text-lg">
-				Both the React and Standalone libraries accept (mostly) the same props:
+				The React component accepts these props. The web component takes the same options as attributes, in kebab case:
 			</p>
 			
 			<Table className="my-4">
@@ -80,7 +80,7 @@ export default function Docs() {
 							true
 						</TableCell>
 						<TableCell>
-							If set to true, Franklin with attempt to auto-detect the country based on the browser time zone
+							If true, Franklin lists the visitor's likely countries first, from their time zone and browser languages, and selects the likeliest
 						</TableCell>
 					</tr>
 					<tr>
@@ -92,8 +92,7 @@ export default function Docs() {
 						</TableCell>
 						<TableCell>
 							The 2-char country code that the address field should default to. If omitted, Franklin
-							will use the autodetected country, or the first item in <code className="font-mono">preferredCountries</code>, 
-							or "US" as a last resort
+							uses the autodetected country, or "US" as a last resort
 						</TableCell>
 					</tr>
 					<tr>
@@ -142,14 +141,14 @@ export default function Docs() {
 					</tr>
 					<tr>
 						<TableCell className="text-blue-800 font-semibold">
-							asJSON
+							onError
+						</TableCell>
+						<TableCell className="font-mono">
+							undefined
 						</TableCell>
 						<TableCell>
-							false
-						</TableCell>
-						<TableCell>
-							When set to true, form data will contain a single JSON object with all address data.
-							When set to false, each input is a separate form item.
+							Called if Franklin fails. It then renders plain country, street, city, region, and postcode
+							fields holding the last address, so the form still submits. Errors also go to reportError().
 						</TableCell>
 					</tr>
 					<tr>
@@ -161,6 +160,50 @@ export default function Docs() {
 						</TableCell>
 						<TableCell>
 							Set the value if you want Franklin to operate in <a className="underline text-blue-500" href="https://reactjs.org/docs/forms.html#controlled-components" target="_blank" rel="noopener">controlled mode</a>.
+						</TableCell>
+					</tr>
+					<tr>
+						<TableCell className="text-blue-800 font-semibold">
+							defaultValue
+						</TableCell>
+						<TableCell className="font-mono">
+							{}
+						</TableCell>
+						<TableCell>
+							The starting address when Franklin is uncontrolled
+						</TableCell>
+					</tr>
+					<tr>
+						<TableCell className="text-blue-800 font-semibold">
+							locale
+						</TableCell>
+						<TableCell className="font-mono">
+							undefined
+						</TableCell>
+						<TableCell>
+							A BCP 47 locale such as "ja" or "fr-CA". Country names are translated, and countries such as Japan and China switch to their local field order and names
+						</TableCell>
+					</tr>
+					<tr>
+						<TableCell className="text-blue-800 font-semibold">
+							labels
+						</TableCell>
+						<TableCell className="font-mono">
+							{}
+						</TableCell>
+						<TableCell>
+							Replacement labels by field type, such as {"{ postcode: 'Code postal', state: 'Estado' }"}, for translation
+						</TableCell>
+					</tr>
+					<tr>
+						<TableCell className="text-blue-800 font-semibold">
+							section
+						</TableCell>
+						<TableCell className="font-mono">
+							undefined
+						</TableCell>
+						<TableCell>
+							Set to "shipping" or "billing" to prefix autocomplete tokens, so browsers can fill two addresses on one page
 						</TableCell>
 					</tr>
 					<tr>
@@ -204,7 +247,6 @@ export default function Docs() {
 					onChange={ value => setAddress(value) }
 					enforceRequired={ true }
 					validate={ true }
-					asJSON={ false }
 					value={{
 						country: 'US',
 						address1: '1750 30th St',
@@ -242,49 +284,36 @@ export default function Docs() {
 			</div>
 			
 			<h3 className="tracking-tight font-semibold sm:leading-none text-xl text-gray-500 mt-8 mb-4">
-				Standalone API
+				Web Component
 			</h3>
 			
+			<p className="text-lg">
+				Without React, use the <code className="font-mono">{ '<franklin-address>' }</code> element (<a className="underline text-blue-500" href="element.html">see it working</a>, and <a className="underline text-blue-500" href="https://github.com/InterNACHI/franklin/tree/main/docs/examples">server examples with a no-JavaScript fallback</a>). It renders
+				plain inputs inside your form, so they submit and validate with it. Attributes use the same names as
+				the React props, in kebab case.
+			</p>
+			
 			<CodeSample className="my-4" language="html" code={ `
-				<script src="https://unpkg.com/@internachi/franklin-standalone/dist/franklin-standalone.umd.js"></script>
-
-				<div id="franklin"></div>
+				<script type="module">
+					import '@internachi/franklin/element';
+					// or <script src="https://unpkg.com/@internachi/franklin/dist/element.umd.js"></script>
+				</script>
+				
+				<form method="post">
+					<franklin-address
+						name="shipping"
+						country="US"
+						section="shipping"
+						preferred-countries="CA,MX"
+						locale="en"
+					></franklin-address>
+				</form>
 				
 				<script>
-				Franklin('#franklin', {
-					name: "address",
-					defaultCountry: "US",
-					onChange: value => console.log(value),
-					enforceRequired: true,
-					validate: true,
-					asJSON: false,
-					value: {
-						country: 'US',
-						address1: '1750 30th St',
-						address2: 'Suite 301',
-						administrative_area: 'CO',
-						locality: 'Boulder',
-						sublocality: '',
-						postal_code: '80301',
-						sorting_code: ''
-					},
-					classNames: {
-						select: "franklin__select",
-						grid: "franklin__grid",
-						gridRow: "franklin__gridRow",
-						gridColumn: "franklin__gridColumn",
-						label: "franklin__label",
-						input: "franklin__input"
-					}
-				});
+					document.querySelector('franklin-address')
+						.addEventListener('franklin-change', event => console.log(event.detail));
 				</script>
 			` } />
-			
-			<div className="my-4 text-right">
-				<a className="text-blue-500 underline" href="https://codesandbox.io/s/franklin-standalone-55yh8" target="_blank" rel="noopener">
-					Try it on CodeSandbox
-				</a>
-			</div>
 			
 			<h3 className="tracking-tight font-semibold sm:leading-none text-xl text-gray-500 mt-8 mb-4">
 				Data Format
@@ -332,7 +361,9 @@ export default function Docs() {
 						</TableCell>
 						<TableCell>
 							Usually represents a major subdivision of the country. In the United States,
-							this is the "state." In Canada, this is the "province."
+							this is the "state." In Canada, this is the "province." Where Franklin offers a list,
+							the value is the same subdivision code that commerceguys/addressing and
+							Laravel Addressing validate, such as "CO" or "RM."
 						</TableCell>
 					</tr>
 					<tr>
@@ -341,7 +372,7 @@ export default function Docs() {
 						</TableCell>
 						<TableCell>
 							Usually represents a smaller subdivision of the country. In many places, this
-							would be a city or town.
+							would be a city or town. In Chile, it is the comuna.
 						</TableCell>
 					</tr>
 					<tr>

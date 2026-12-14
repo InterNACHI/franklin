@@ -21,37 +21,45 @@ that doesn't work as you would expect!
 
 ### `@internachi/franklin`
 
-Franklin is implemented in React, and `@internachi/franklin` publishes the React component
-for use in your project.
+One package, three entry points:
 
-### `@internachi/franklin-standalone`
+- `@internachi/franklin` exports the React `<Address>` component.
+- `@internachi/franklin/element` registers a `<franklin-address>` custom element for pages
+  without React. It renders plain inputs inside your form, so they submit and validate with it.
+- `@internachi/franklin/core` exports the framework-neutral rules both are built on, such as
+  `getAddressForm()`, `normalizeField()`, and `validateField()`.
 
-You can also install `@internachi/franklin-standalone` if you're not using React. This bundles
-[preact](https://preactjs.com/) and publishes a `Franklin()` method that can be used:
+Without a build step, paste one script tag:
 
-```js
-Franklin(document.getElementById("address"), {
-	// Apply some basic Tailwind CSS to the elements
-	classNames: {
-		container: 'antialiased',
-		select: 'block w-full mt-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50',
-		grid: 'space-y-2 my-4',
-		gridRow: 'flex space-x-2',
-		gridColumn: 'flex-1',
-		label: 'block',
-		input: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50',
-	}
-});
+```html
+<script src="https://unpkg.com/@internachi/franklin/dist/element.umd.js"></script>
 ```
+
+With a bundler:
+
+```html
+<script type="module">import '@internachi/franklin/element';</script>
+
+<form method="post">
+	<franklin-address name="shipping" country="US" section="shipping"></franklin-address>
+</form>
+```
+
+Country formats and subdivision codes come from
+[commerceguys/addressing](https://github.com/commerceguys/addressing), the library behind
+[Laravel Addressing](https://github.com/glhd/laravel-addressing), so a server using either one
+accepts what Franklin submits.
+
+Put real inputs inside `<franklin-address>` and the element upgrades them, so the form still
+works if JavaScript is off or the script fails. [`docs/examples/`](docs/examples/) shows this for
+plain HTML, Express, Next.js, and PHP, using `renderAddressHTML()` and `validateAddress()` from
+`@internachi/franklin/core` on the server.
 
 ## TODO:
 
-- Allow for "common countries" so you can put your most common countries at top of list
-- Controlled / uncontrolled inputs
 - More styling control at an input-by-input level
-- Explore wrapping in web component / jQuery plugin
-- Allow passing IDs
-- Validation
+- Translated labels and validation messages out of the box
+- Adopt the browser Autofill Event when it ships, so autofill works when the country changes
 
 ## Development
 
@@ -62,7 +70,7 @@ Franklin uses [pnpm](https://pnpm.io/) workspaces and Node 24 (see `.node-versio
 - `pnpm test` runs the test suite with Vitest
 - `pnpm lint` lints with oxlint
 - `pnpm build` builds the packages and the docs site
-- `pnpm build-data` downloads Google's address data and regenerates `packages/franklin/data.json`
+- `pnpm build-data` regenerates `packages/franklin/src/data/` from commerceguys/addressing
 
 ## Releasing
 

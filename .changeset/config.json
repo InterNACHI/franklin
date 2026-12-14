@@ -5,7 +5,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "ignore": [],
-  "fixed": [["@internachi/franklin", "@internachi/franklin-standalone"]],
+  "fixed": [],
   "linked": [],
   "updateInternalDependencies": "patch"
 }

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Franklin web component</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #111827; }
+      .franklin__grid { display: grid; gap: 0.75rem; }
+      .franklin__gridRow { display: flex; gap: 0.5rem; }
+      .franklin__gridColumn { flex: 1; min-width: 0; }
+      .franklin__label { display: block; font-size: 0.875rem; margin-bottom: 0.25rem; }
+      .franklin__input, .franklin__select { box-sizing: border-box; width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font: inherit; }
+      .franklin__input:user-invalid { border-color: #dc2626; }
+      button { margin-top: 1rem; padding: 0.5rem 1rem; font: inherit; }
+      pre { background: #111827; color: #f9fafb; padding: 1rem; border-radius: 0.375rem; overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>&lt;franklin-address&gt;</h1>
+    <form id="form">
+      <franklin-address name="shipping" section="shipping"></franklin-address>
+      <button type="submit">Submit</button>
+    </form>
+    <pre id="output"></pre>
+    <script type="module">
+      import '@internachi/franklin/element';
+
+      const form = document.getElementById('form');
+      const output = document.getElementById('output');
+      const show = () => (output.textContent = JSON.stringify(Object.fromEntries(new FormData(form)), null, 2));
+      form.addEventListener('franklin-change', show);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        show();
+      });
+      customElements.whenDefined('franklin-address').then(show);
+    </script>
+  </body>
+</html>

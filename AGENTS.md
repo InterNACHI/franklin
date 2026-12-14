@@ -1,18 +1,20 @@
 # Franklin
 
-Franklin is a universal mailing address input: a React component that renders the right address fields, labels, and required rules for each country, using Google's libaddressinput data.
+Franklin is a universal mailing address input that renders the right address fields, labels, required rules, and subdivision lists for each country. Its data comes from commerceguys/addressing, the library galahad/laravel-addressing uses on the server, plus Franklin's own overrides.
 
 ## Layout
 
 This is a pnpm workspaces monorepo.
 
-- `packages/franklin` (`@internachi/franklin`) is the React component, built with tsdown to ESM and UMD. `src/components/Address.jsx` is the entry point; `src/models/Country.mjs` decodes per-country data; `src/helpers/` holds field mapping, class names, autocomplete, and country autodetection.
-- `packages/franklin/data.json` is generated, committed address data for every country. Do not edit it by hand.
-- `packages/franklin-standalone` (`@internachi/franklin-standalone`) bundles the component with Preact and exposes a global `Franklin(element, options)` for sites without React.
+- `packages/franklin` (`@internachi/franklin`) is TypeScript, built with tsdown to ESM (with types) and UMD. It has three entry points:
+  - `src/core/` is the framework-neutral core (`@internachi/franklin/core`): `getAddressForm()` turns an address into rows, labels, required flags, autocomplete tokens, and subdivision options; `validate.ts` normalizes and checks postal codes; `detect.ts` guesses the visitor's country.
+  - `src/react/Address.tsx` is the React component (`@internachi/franklin`).
+  - `src/element/FranklinAddress.ts` is the `<franklin-address>` custom element (`@internachi/franklin/element`).
+- `packages/franklin/src/data/` is generated, committed data: `countries.json` holds every country's format and top-level subdivisions, and `subdivisions/` holds deeper lists (such as Chilean comunas) that the ES build loads on demand. The UMD builds skip those lists. Do not edit it by hand.
 - `docs` is the demo site (Vite), published to GitHub Pages at https://internachi.github.io/franklin under the `/franklin/` base path.
-- `scripts/build-data/` holds the Node scripts that regenerate `data.json`. They download from Google and cache responses in the ignored `data/` directory.
+- `scripts/build-data/` regenerates `src/data/`. It reads a pinned commerceguys/addressing release (parsing its PHP format table, so no PHP is needed), postal code examples from Google, and time zones from IANA, and caches downloads in the ignored `data/` directory. `overrides.mjs` holds Franklin's label and ordering fixes; keep fields and subdivision codes identical to commerceguys so servers agree.
 
-`franklin-standalone` and `docs` import the built component from `packages/franklin/dist`. `pnpm build` builds packages in dependency order; when running the docs alone, build `@internachi/franklin` first.
+`docs` imports the built component from `packages/franklin/dist`. `pnpm build` builds packages in dependency order; when running the docs alone, build `@internachi/franklin` first.
 
 ## Toolchain
 
@@ -24,20 +26,21 @@ Use Node 24 (`.node-version`) and the pnpm version in `package.json`'s `packageM
 - `pnpm test` runs the Vitest suite (`packages/*/src/**/*.test.*`, jsdom).
 - `pnpm lint` lints with oxlint.
 - `pnpm build` builds both packages and the docs site.
-- `pnpm check` runs lint, tests, build, and publint, as CI does. Run it before handing off a change.
+- `pnpm -r typecheck` runs `tsc`.
+- `pnpm check` runs lint, type checks, tests, build, and publint, as CI does. Run it before handing off a change.
 - `pnpm dev` rebuilds the packages on change and serves the docs site.
 
-Add or update tests in `packages/franklin/src` alongside the code they cover. Assert what a user sees for a given country, such as which fields, labels, and required markers render.
+Add or update tests in `packages/franklin/src` alongside the code they cover. Assert what a user sees for a given country, such as which fields, labels, and required markers render. Country-specific fixes go through `getAddressForm()` in `src/core/core.test.ts`.
 
 ## Address data
 
-Leave `packages/franklin/data.json` alone unless the task is to refresh address data, and restore it if a command changes it by accident. To regenerate it in an orb, run:
+Leave `packages/franklin/src/data/` alone unless the task is to refresh address data or change `overrides.mjs`, and restore it if a command changes it by accident. To regenerate it in an orb, run:
 
 ```sh
 NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000 pnpm build-data
 ```
 
-The orb needs the longer timeout to reach Google's servers. The first run downloads about 250 files; later runs read the `data/` cache. Review the `data.json` diff, because upstream data changes over time.
+The orb needs the longer timeout to reach Google's servers. The first run downloads the commerceguys release and about 180 files from Google; later runs read the `data/` cache. To move to a newer commerceguys release, change `COMMERCEGUYS_VERSION` in `scripts/build-data/index.mjs` and review the `src/data/` diff.
 
 ## Run the demo
 

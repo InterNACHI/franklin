@@ -1,0 +1,383 @@
+import { changeAddress, createAddress, detectCountries, FIELDS, getAddressForm, getCountryOptions, loadSubdivisions, normalizeField, validateField } from '../core';
+import type { AddressForm, AddressValue, Field, FormOptions, Option } from '../core';
+
+type Control = HTMLInputElement | HTMLSelectElement;
+
+/**
+ * PROTOTYPE: progressive enhancement of server-rendered address inputs.
+ *
+ * ```html
+ * <franklin-address name="shipping" section="shipping">
+ *   <!-- any controls named shipping[country], shipping[address1], ... -->
+ *   <button data-franklin-fallback ...>Update address fields</button>
+ * </franklin-address>
+ * ```
+ *
+ * - Reads its starting address from the controls inside it, so what the
+ *   server rendered, the browser restored, or the user typed before the
+ *   script loaded is kept.
+ * - Builds the enhanced form off-document and swaps it in only when the
+ *   build succeeds. When the server markup already has the same controls
+ *   in the same order, it patches them in place instead of replacing them.
+ * - Removes `[data-franklin-fallback]` children once enhanced.
+ * - Never throws out of a callback. On a failure it reports a
+ *   `franklin-error` event and leaves (or puts back) plain inputs.
+ */
+export class FranklinAddress extends HTMLElement {
+	static observedAttributes = ['name', 'country', 'locale', 'section', 'preferred-countries', 'autodetect', 'labels'];
+
+	#value: AddressValue | null = null;
+	#detected: string[] | null = null;
+	#fallbackOnly: Node[] = [];
+	#enhanced = false;
+	#failed = false;
+
+	constructor() {
+		super();
+		this.addEventListener('change', event => this.#guard('change', () => this.#onControl(event, 'change')));
+		this.addEventListener('input', event => this.#guard('input', () => this.#onControl(event, 'input')));
+		this.addEventListener('focusout', event => this.#guard('focusout', () => this.#onControl(event, 'focusout')));
+	}
+
+	get value(): AddressValue {
+		return this.#value ?? this.#readControls();
+	}
+
+	set value(next: Partial<AddressValue>) {
+		this.#guard('value', () => {
+			this.#value = createAddress(next, this.value.country);
+			this.#render();
+		});
+	}
+
+	connectedCallback() {
+		// A classic script in <head> connects the element before the parser
+		// has added its children. Wait for them, or we would render a second
+		// set of fields beside the server's.
+		if ('loading' === document.readyState) {
+			document.addEventListener('DOMContentLoaded', () => this.isConnected && this.#guard('enhance', () => this.#render()), { once: true });
+			return;
+		}
+		this.#guard('enhance', () => this.#render());
+	}
+
+	attributeChangedCallback() {
+		if (this.#enhanced) {
+			this.#guard('render', () => this.#render());
+		}
+	}
+
+	get #name() {
+		return this.getAttribute('name') || 'address';
+	}
+
+	#detect(): string[] {
+		if (null === this.#detected) {
+			this.#detected = 'off' === this.getAttribute('autodetect') ? [] : detectCountries();
+		}
+		return this.#detected;
+	}
+
+	#controls(root: ParentNode = this): Map<string, Control> {
+		const prefix = `${ this.#name }[`;
+		const found = new Map<string, Control>();
+		for (const control of root.querySelectorAll<Control>('input, select')) {
+			if (control.name.startsWith(prefix) && control.name.endsWith(']')) {
+				found.set(control.name.slice(prefix.length, -1), control);
+			}
+		}
+		return found;
+	}
+
+	// The fallback's current values, which can differ from what the server
+	// sent: the user may have typed, or the browser restored or autofilled.
+	#readControls(): AddressValue {
+		const controls = this.#controls();
+		const read: Partial<AddressValue> = {};
+		for (const field of ['country', ...FIELDS] as const) {
+			const control = controls.get(field);
+			if (control?.value) {
+				read[field] = control.value.trim();
+			}
+		}
+		if (read.country) {
+			read.country = read.country.toUpperCase();
+		}
+		return createAddress(read, this.getAttribute('country') || this.#detect()[0] || 'US');
+	}
+
+	#options(): FormOptions {
+		let labels: Record<string, string> | undefined;
+		try {
+			labels = JSON.parse(this.getAttribute('labels') || 'null') || undefined;
+		} catch {
+			labels = undefined;
+		}
+		const section = this.getAttribute('section');
+		return {
+			locale: this.getAttribute('locale') || undefined,
+			labels,
+			section: 'shipping' === section || 'billing' === section ? section : undefined,
+		};
+	}
+
+	#guard(phase: string, work: () => void) {
+		if (this.#failed) {
+			return;
+		}
+		try {
+			work();
+		} catch (error) {
+			this.#fail(phase, error);
+		}
+	}
+
+	#fail(phase: string, error: unknown) {
+		this.#failed = true;
+		if (this.#enhanced) {
+			// We already removed the server's markup; put back plain fields
+			// that hold every field any country requires.
+			try {
+				this.replaceChildren(safeForm(this.#name, this.#value, this.querySelector('select')), ...this.#fallbackOnly);
+			} catch {
+				// Leave whatever is there; its inputs still submit.
+			}
+		}
+		this.#enhanced = false;
+		this.removeAttribute('enhanced');
+		this.dispatchEvent(new CustomEvent('franklin-error', { bubbles: true, detail: { phase, error } }));
+		if ('function' === typeof globalThis.reportError) {
+			globalThis.reportError(error);
+		} else {
+			console.error(error);
+		}
+	}
+
+	#onControl(event: Event, type: 'change' | 'input' | 'focusout') {
+		if (!this.#enhanced || event.target === this) {
+			return;
+		}
+		const control = event.target as Control;
+		const field = [...this.#controls()].find(([, c]) => c === control)?.[0] as Field | 'country' | undefined;
+		if (!field) {
+			return;
+		}
+		if ('change' === type && control instanceof HTMLSelectElement) {
+			this.#update(field, control.value, true);
+		} else if ('input' === type && control instanceof HTMLInputElement) {
+			this.#update(field, control.value, false);
+			this.#check(field as Field, control);
+		} else if ('focusout' === type && control instanceof HTMLInputElement) {
+			control.value = normalizeField(this.value.country, field as Field, control.value);
+			this.#update(field, control.value, false);
+			this.#check(field as Field, control);
+		}
+	}
+
+	#check(field: Field, input: HTMLInputElement) {
+		input.setCustomValidity(validateField(this.value.country, field, input.value, this.#options().labels));
+	}
+
+	#update(field: Field | 'country', next: string, rerender: boolean) {
+		const changed = changeAddress(this.value, field, next);
+		if (changed === this.#value) {
+			return;
+		}
+		this.#value = changed;
+		if (rerender) {
+			this.#render();
+		}
+		this.dispatchEvent(new CustomEvent('franklin-change', { bubbles: true, detail: changed }));
+	}
+
+	#render() {
+		const options = this.#options();
+		let value = this.value;
+		let form = getAddressForm(value, options);
+
+		// A fallback text field may hold a name, such as "California", where
+		// Franklin shows a list of codes. Pick the matching choice. This names
+		// the same place, so it keeps the fields below it, such as the comuna.
+		for (const field of ['administrative_area', 'locality'] as const) {
+			const choice = matchChoice(form.fields[field]?.options, value[field]);
+			if (undefined !== choice && choice !== value[field]) {
+				value = { ...value, [field]: choice };
+				form = getAddressForm(value, options);
+			}
+		}
+
+		if (form.pending.length) {
+			loadSubdivisions(value, options).then(() => this.#guard('render', () => this.#render()));
+		}
+
+		// Build everything before touching the page, so an exception leaves
+		// the current inputs in place.
+		const grid = this.#build(value, form, options);
+
+		const focused = this.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+		if (!this.#enhanced) {
+			this.#fallbackOnly = [...this.querySelectorAll('[data-franklin-fallback]')];
+		}
+		if (!this.#patch(grid)) {
+			this.replaceChildren(grid);
+		} else {
+			this.#fallbackOnly.forEach(node => node.parentNode?.removeChild(node));
+		}
+		this.#value = value;
+		this.#enhanced = true;
+		this.setAttribute('enhanced', '');
+
+		if (focused && !this.contains(focused) && focused.id) {
+			(this.querySelector(`#${ CSS.escape(focused.id) }`) as HTMLElement | null)?.focus();
+		}
+	}
+
+	// When the page already has the same controls in the same order, update
+	// them in place: focus, the caret, and autofill state survive.
+	#patch(grid: HTMLElement): boolean {
+		const current = [...this.#controls()];
+		const next = [...this.#controls(grid)];
+		if (current.length !== next.length || current.some(([field, c], i) => field !== next[i][0] || c.tagName !== next[i][1].tagName)) {
+			return false;
+		}
+		current.forEach(([, old], i) => {
+			const fresh = next[i][1];
+			// Keep the server's `id` and `class`, so its labels stay linked
+			// and its styles still apply.
+			for (const attribute of ['required', 'autocomplete', 'title', 'spellcheck', 'autocorrect']) {
+				const set = fresh.getAttribute(attribute);
+				if (null === set) {
+					old.removeAttribute(attribute);
+				} else {
+					old.setAttribute(attribute, set);
+				}
+			}
+			if (old instanceof HTMLSelectElement && optionsKey(old) !== optionsKey(fresh as HTMLSelectElement)) {
+				old.replaceChildren(...fresh.children);
+				old.value = fresh.value;
+			}
+			const label = fresh.labels?.[0] ?? grid.querySelector(`label[for="${ CSS.escape(fresh.id) }"]`);
+			if (old.labels?.[0] && label) {
+				old.labels[0].textContent = label.textContent;
+			}
+		});
+		return true;
+	}
+
+	#build(value: AddressValue, form: AddressForm, options: FormOptions) {
+		const name = this.#name;
+		const preferred = (this.getAttribute('preferred-countries') || '').split(',').map(code => code.trim().toUpperCase()).filter(Boolean);
+		const grid = element('div', 'franklin__grid');
+
+		const countryRow = element('div', 'franklin__gridRow');
+		countryRow.append(select(name, 'country', options.labels?.country ?? 'Country', true,
+			options.section ? `${ options.section } country` : 'country',
+			getCountryOptions({ locale: options.locale, preferred: [...this.#detect(), ...preferred] }), value.country));
+		grid.append(countryRow);
+
+		for (const row of form.rows) {
+			const rowElement = element('div', 'franklin__gridRow');
+			for (const field of row) {
+				const config = form.fields[field]!;
+				rowElement.append(config.options
+					? select(name, field, config.label, config.required, config.autocomplete, config.options, value[field])
+					: input(name, field, config.label, config.required, config.autocomplete, config.examples, value[field]));
+			}
+			grid.append(rowElement);
+		}
+		return grid;
+	}
+}
+
+function matchChoice(choices: Option[] | undefined, value: string): string | undefined {
+	if (!choices || !value) {
+		return undefined;
+	}
+	const wanted = value.toLowerCase();
+	return choices.find(choice => choice.value.toLowerCase() === wanted || choice.label.toLowerCase() === wanted)?.value;
+}
+
+function optionsKey(select: HTMLSelectElement) {
+	return [...select.options].map(option => `${ option.value }\u0000${ option.text }`).join('\u0001');
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+	const el = document.createElement(tag);
+	el.className = className;
+	return el;
+}
+
+function select(name: string, field: string, label: string, required: boolean, autocomplete: string, choices: Option[], value: string) {
+	const id = `franklin-${ name }-${ field }`;
+	const control = element('select', 'franklin__select');
+	control.id = id;
+	control.name = `${ name }[${ field }]`;
+	control.required = required;
+	control.autocomplete = autocomplete as AutoFill;
+	for (const choice of choices) {
+		const option = element('option', 'franklin__option');
+		option.value = choice.value;
+		option.textContent = choice.label;
+		option.disabled = true === choice.disabled;
+		control.append(option);
+	}
+	control.value = value;
+	return column(id, label, required, control);
+}
+
+function input(name: string, field: string, label: string, required: boolean, autocomplete: string, examples: string[] | undefined, value: string) {
+	const id = `franklin-${ name }-${ field }`;
+	const control = element('input', 'franklin__input');
+	control.type = 'text';
+	control.id = id;
+	control.name = `${ name }[${ field }]`;
+	control.value = value;
+	control.required = required;
+	control.autocomplete = autocomplete as AutoFill;
+	control.spellcheck = false;
+	control.setAttribute('autocorrect', 'off');
+	control.title = examples ? `e.g. ${ examples.join(' or ') }` : label;
+	return column(id, label, required, control);
+}
+
+function column(id: string, label: string, required: boolean, control: HTMLElement) {
+	const wrapper = element('div', 'franklin__gridColumn');
+	const labelElement = element('label', 'franklin__label');
+	labelElement.htmlFor = id;
+	labelElement.textContent = required ? `${ label } *` : label;
+	wrapper.append(labelElement, control);
+	return wrapper;
+}
+
+// The last resort after a failure: no country data, just the fields every
+// country's required set falls within. The server validates and normalizes.
+const SAFE_FIELDS: [Field, string][] = [
+	['address1', 'Address line 1'],
+	['address2', 'Address line 2'],
+	['locality', 'City / Town'],
+	['administrative_area', 'State / Province / Region'],
+	['postal_code', 'Postal code'],
+];
+
+function safeForm(name: string, value: AddressValue | null, countrySelect: HTMLSelectElement | null) {
+	const grid = document.createElement('div');
+	grid.className = 'franklin__grid franklin__grid--safe';
+	const country = countrySelect?.cloneNode(true) as HTMLSelectElement | undefined;
+	if (country) {
+		country.value = value?.country ?? country.value;
+		grid.append(column(country.id, 'Country', true, country));
+	} else {
+		grid.append(input(name, 'country', 'Country code', true, 'country', undefined, value?.country ?? ''));
+	}
+	for (const [field, label] of SAFE_FIELDS) {
+		grid.append(input(name, field, label, 'address1' === field, 'off', undefined, value?.[field] ?? ''));
+	}
+	return grid;
+}
+
+/** Registers `<franklin-address>`, unless the page already has. */
+export function defineFranklinAddress(tag = 'franklin-address') {
+	if ('undefined' !== typeof customElements && !customElements.get(tag)) {
+		customElements.define(tag, class extends FranklinAddress {});
+	}
+}

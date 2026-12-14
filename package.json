@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",
-    "check": "pnpm lint && pnpm test && pnpm build && pnpm -r --filter './packages/*' exec publint",
+    "check": "pnpm lint && pnpm -r typecheck && pnpm test && pnpm build && pnpm -r --filter './packages/*' exec publint",
     "build-data": "node scripts/build-data/index.mjs",
     "changeset": "changeset",
     "release": "pnpm build && changeset publish"

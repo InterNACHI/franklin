@@ -53,7 +53,6 @@ export default function App() {
 					<div className="md:w-1/2 mx-4 md:mx-0">
 					<form action="" method="get" className="bg-white rounded-sm p-8">
 						<Address
-							asJSON={true}
 							value={ data }
 							onChange={ value => setData(value) }
 							classNames={ {

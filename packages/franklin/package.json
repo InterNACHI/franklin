@@ -1,7 +1,7 @@
 {
   "name": "@internachi/franklin",
   "version": "0.8.0",
-  "description": "A universal mailing address input",
+  "description": "A universal mailing address input for every country",
   "homepage": "https://github.com/InterNACHI/franklin#readme",
   "repository": {
     "type": "git",
@@ -10,29 +10,53 @@
   },
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/element.umd.js"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
-  "unpkg": "./dist/index.umd.js",
+  "unpkg": "./dist/element.umd.js",
   "exports": {
-    ".": "./dist/index.js",
-    "./helpers/mappers": "./dist/helpers/mappers.js",
-    "./models/Country": "./dist/models/Country.js",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
-    "dist",
-    "data.json"
+    "dist"
   ],
   "scripts": {
     "build": "tsdown",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch",
+    "typecheck": "tsc"
   },
   "peerDependencies": {
-    "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
-    "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
-    "tsdown": "^0.23.10"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.0.2"
+  },
+  "types": "./dist/index.d.ts",
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }
