@@ -210,8 +210,8 @@ importers:
         specifier: ^3.4.1
         version: 3.11.0
       country-json:
-        specifier: ^1.1.4
-        version: 1.1.6
+        specifier: ^2.3.0
+        version: 2.3.0
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0
@@ -1019,8 +1019,8 @@ packages:
     resolution: {integrity: sha512-amqnHZJyuaFol6Z9gmyDb/D5cS6OSZUMfT6Ovj2HMmEBykHfwfA6dih59rulQ2kWynW7XeCAOzJr60hWL64Anw==}
     engines: {node: '>=8.x', npm: '>=5.x'}
 
-  country-json@1.1.6:
-    resolution: {integrity: sha512-7tvin6V4F7ozHzMQ2Ka7WTAKlaQri+zID5XdiZCsic4d1LrQ8XXJ+iEFaQfARa/9bIsmSHSIjpZcU3WtLK6OTQ==}
+  country-json@2.3.0:
+    resolution: {integrity: sha512-T8QN3dVN6oQJRx+GapaQayNzVx4yh46R9Ka0bsOS8JclpdciciOB4MqbrneE6xYGuEz9zFT8csQYTJwohGNeIw==}
 
   data-urls@8.0.0:
     resolution: {integrity: sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ==}
@@ -2194,7 +2194,7 @@ snapshots:
 
   countries-and-timezones@3.11.0: {}
 
-  country-json@1.1.6: {}
+  country-json@2.3.0: {}
 
   data-urls@8.0.0:
     dependencies:
