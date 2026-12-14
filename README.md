@@ -55,6 +55,10 @@ works if JavaScript is off or the script fails. [`docs/examples/`](docs/examples
 plain HTML, Express, Next.js, and PHP, using `renderAddressHTML()` and `validateAddress()` from
 `@internachi/franklin/core` on the server.
 
+When a visitor presses Back after submitting, browsers often show the form empty or with the
+server's old values. Franklin saves the address for the tab when the page is hidden and puts it
+back only on a Back or Forward visit. A controlled React `<Address>` leaves that to your state.
+
 ## TODO:
 
 - More styling control at an input-by-input level

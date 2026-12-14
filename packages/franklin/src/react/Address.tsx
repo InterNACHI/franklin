@@ -2,6 +2,7 @@ import React, { Component, useEffect, useMemo, useRef, useState, useSyncExternal
 import type { ChangeEvent, ComponentType, ReactNode, RefObject } from 'react';
 import { changeAddress, createAddress, detectCountries, getAddressForm, getCountryOptions, normalizeField, validateField } from '../core';
 import { loadSubdivisionLists } from '../core/data';
+import { restoredAddress, saveAddress } from '../core/history';
 import type { AddressValue, Field, FieldConfig, FormOptions, Option } from '../core';
 
 type ClassNameKey = 'grid' | 'gridRow' | 'gridColumn' | 'label' | 'select' | 'option' | 'input';
@@ -19,7 +20,11 @@ export interface AddressComponents {
 export interface AddressProps extends FormOptions {
 	/** Prefix of the submitted input names: `address[country]`, `address[locality]`, and so on. */
 	name?: string;
-	/** The address, for a controlled component. Pair it with `onChange`. */
+	/**
+	 * The address, for a controlled component. Pair it with `onChange`. An
+	 * uncontrolled field restores the visitor's address after Back; a
+	 * controlled one leaves that to your state.
+	 */
 	value?: Partial<AddressValue>;
 	/** The starting address, for an uncontrolled component. */
 	defaultValue?: Partial<AddressValue>;
@@ -96,10 +101,24 @@ function AddressFields(props: AddressProps & { last: RefObject<AddressValue | nu
 	// An address without a country uses the given default, else the likeliest
 	// country, else the US, until the visitor picks one.
 	const fallbackCountry = props.defaultCountry || detected[0] || defaultCountry;
-	const [internal, setInternal] = useState<Partial<AddressValue>>(() => props.defaultValue || {});
+	// After Back, an uncontrolled field shows the address the visitor last saw.
+	// Like detection, this waits for hydration.
+	const restored = useMemo(() => (inBrowser ? restoredAddress(name) : null), [inBrowser, name]);
+	const [internal, setInternal] = useState<Partial<AddressValue> | null>(null);
 	const controlled = undefined !== props.value;
-	const value = createAddress(controlled ? props.value : internal, fallbackCountry);
+	const value = createAddress(controlled ? props.value : (internal ?? restored ?? props.defaultValue ?? {}), fallbackCountry);
 	props.last.current = value;
+
+	const { last } = props;
+	useEffect(() => {
+		const save = () => {
+			if (last.current) {
+				saveAddress(name, last.current);
+			}
+		};
+		window.addEventListener('pagehide', save);
+		return () => window.removeEventListener('pagehide', save);
+	}, [name, last]);
 
 	// Error boundaries don't see errors thrown in event handlers, so rethrow
 	// them during render, where the boundary catches them.

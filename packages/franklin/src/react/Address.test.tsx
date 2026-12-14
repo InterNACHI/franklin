@@ -131,4 +131,21 @@ describe('Address', () => {
 		expect(screen.getByLabelText('Country *').className).toBe('franklin__select');
 		expect(container.querySelector('.franklin__grid')).not.toBeNull();
 	});
+
+	test('restores the address after Back, but not on a fresh visit', () => {
+		const { unmount } = render(<Address autodetect={ false } defaultCountry="US" />);
+		fireEvent.change(screen.getByLabelText('Address *'), { target: { value: '1 Main St' } });
+		window.dispatchEvent(new Event('pagehide'));
+		unmount();
+
+		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'navigate' } as unknown as PerformanceEntry]);
+		const fresh = render(<Address autodetect={ false } defaultCountry="US" />);
+		expect(screen.getByLabelText('Address *')).toHaveProperty('value', '');
+		fresh.unmount();
+
+		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'back_forward' } as unknown as PerformanceEntry]);
+		render(<Address autodetect={ false } defaultCountry="US" />);
+		expect(screen.getByLabelText('Address *')).toHaveProperty('value', '1 Main St');
+		sessionStorage.clear();
+	});
 });

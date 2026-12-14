@@ -1,4 +1,5 @@
 import { changeAddress, createAddress, detectCountries, FIELDS, getAddressForm, getCountryOptions, loadSubdivisions, normalizeField, validateField } from '../core';
+import { restoredAddress, saveAddress } from '../core/history';
 import type { AddressForm, AddressValue, Field, FormOptions, Option } from '../core';
 
 type Control = HTMLInputElement | HTMLSelectElement;
@@ -50,7 +51,15 @@ export class FranklinAddress extends HTMLElement {
 		});
 	}
 
+	// Saves the address when the page is hidden, so Back can restore it.
+	#save = () => this.#guard('save', () => {
+		if (this.#enhanced && this.#value) {
+			saveAddress(this.#name, this.#value);
+		}
+	});
+
 	connectedCallback() {
+		window.addEventListener('pagehide', this.#save);
 		// A classic script in <head> connects the element before the parser
 		// has added its children. Wait for them, or we would render a second
 		// set of fields beside the server's.
@@ -59,6 +68,10 @@ export class FranklinAddress extends HTMLElement {
 			return;
 		}
 		this.#guard('enhance', () => this.#render());
+	}
+
+	disconnectedCallback() {
+		window.removeEventListener('pagehide', this.#save);
 	}
 
 	attributeChangedCallback() {
@@ -103,7 +116,9 @@ export class FranklinAddress extends HTMLElement {
 		if (read.country) {
 			read.country = read.country.toUpperCase();
 		}
-		return createAddress(read, this.getAttribute('country') || this.#detect()[0] || 'US');
+		// After Back, the controls may be empty or hold the server's old
+		// values; the address the visitor last saw wins.
+		return createAddress(restoredAddress(this.#name) ?? read, this.getAttribute('country') || this.#detect()[0] || 'US');
 	}
 
 	#options(): FormOptions {
@@ -254,6 +269,10 @@ export class FranklinAddress extends HTMLElement {
 			}
 			if (old instanceof HTMLSelectElement && optionsKey(old) !== optionsKey(fresh as HTMLSelectElement)) {
 				old.replaceChildren(...fresh.children);
+			}
+			// Usually equal; differs when a restored address or a mapped code
+			// replaces what the server rendered.
+			if (old.value !== fresh.value) {
 				old.value = fresh.value;
 			}
 			const label = fresh.labels?.[0] ?? grid.querySelector(`label[for="${ CSS.escape(fresh.id) }"]`);

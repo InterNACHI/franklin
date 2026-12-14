@@ -9,3 +9,4 @@ Rebuild Franklin on a framework-neutral core, with country data from commerceguy
 - Postal codes are normalized when a field loses focus (`5482kl` becomes `5482 KL`) and checked with a clear message.
 - Country detection uses the time zone's own country and the browser's languages, and runs after mounting, so server-rendered pages hydrate cleanly.
 - Subdivision values are commerceguys subdivision codes.
+- Pressing Back after submitting restores the address the visitor entered, which browsers often drop.
