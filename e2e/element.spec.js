@@ -328,3 +328,46 @@ test.describe('filling fields in page order', () => {
 		await submit(page, { country: 'CO', administrative_area: 'ANT', postal_code: '050001' });
 	});
 });
+
+test.describe('the docs page for the element', () => {
+	test.use({ timezoneId: 'America/New_York' });
+
+	test('registers the element and submits its fields', async ({ page }) => {
+		await page.goto('/franklin/element.html');
+		await expect(page.locator('franklin-address[enhanced]')).toBeAttached();
+		await expect(page.locator('[name="shipping[country]"]')).toHaveValue('US');
+		await page.locator('[name="shipping[address1]"]').fill('1750 30th St');
+		await page.locator('[name="shipping[address1]"]').blur();
+		await expect(page.locator('#output')).toContainText('"shipping[address1]": "1750 30th St"');
+	});
+});
+
+test.describe('element attributes', () => {
+	test('preferred countries come first, followed by a divider', async ({ page }) => {
+		await rewrite(page, '**/fixtures/checkout.html', html => html.replace('<franklin-address ', '<franklin-address preferred-countries="CA,GB" '));
+		await page.goto('/fixtures/checkout.html');
+		await enhanced(page);
+		const country = page.locator('[name="shipping[country]"]');
+		const children = await country.evaluate(select => [...select.children].slice(0, 4).map(child => child.tagName + ':' + (child.value ?? '')));
+		expect(children.slice(0, 2).map(child => child.split(':')[1]).sort()).toEqual(['CA', 'GB']);
+		expect(children[2]).toBe('HR:');
+		// The divider is not an option, so it can't be chosen or submitted.
+		expect(await country.evaluate(select => [...select.options].every(option => option.value))).toBe(true);
+		await country.selectOption('GB');
+		await page.locator('[name="shipping[address1]"]').fill('10 Downing St');
+		await page.locator('[name="shipping[locality]"]').fill('London');
+		await page.locator('[name="shipping[postal_code]"]').fill('SW1A 2AA');
+		await submit(page, { country: 'GB', postal_code: 'SW1A 2AA' });
+	});
+
+	test('class-names keeps the site\'s classes when the fields are rebuilt', async ({ page }) => {
+		await rewrite(page, '**/fixtures/checkout.html', html => html.replace('<franklin-address ', `<franklin-address class-names='{"input":"site-input","select":"site-select","label":"site-label"}' `));
+		await page.goto('/fixtures/checkout.html');
+		await enhanced(page);
+		await page.locator('[name="shipping[country]"]').selectOption('GB');
+		await expect(page.locator('[name="shipping[locality]"]')).toHaveClass(/(^| )franklin__input( |$)/);
+		await expect(page.locator('[name="shipping[locality]"]')).toHaveClass(/(^| )site-input( |$)/);
+		await expect(page.locator('[name="shipping[country]"]')).toHaveClass(/(^| )site-select( |$)/);
+		await expect(page.locator('label[for="franklin-shipping-postal_code"]')).toHaveClass(/(^| )site-label( |$)/);
+	});
+});
