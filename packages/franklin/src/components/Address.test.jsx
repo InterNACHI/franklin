@@ -4,13 +4,9 @@ import { Address } from '../index.mjs';
 
 afterEach(cleanup);
 
-// The default `onChange` returns its argument, which React then calls as an
-// effect cleanup on unmount and throws. Pass a no-op until that is fixed.
-const noop = () => {};
-
 describe('Address', () => {
 	test('renders the fields for the default country as named form inputs', () => {
-		const { container } = render(<Address defaultCountry="US" autodetect={ false } onChange={ noop } />);
+		const { container } = render(<Address defaultCountry="US" autodetect={ false } />);
 
 		const names = [...container.querySelectorAll('[name]')].map(el => el.getAttribute('name'));
 		expect(names).toEqual([
@@ -60,7 +56,7 @@ describe('Address', () => {
 
 	test('submits a single JSON value when asJSON is set', () => {
 		const { container } = render(
-			<Address name="shipping" asJSON defaultCountry="CA" autodetect={ false } value={ { locality: 'Ottawa' } } onChange={ noop } />
+			<Address name="shipping" asJSON defaultCountry="CA" autodetect={ false } value={ { locality: 'Ottawa' } } />
 		);
 
 		const named = container.querySelectorAll('[name]');
@@ -71,7 +67,7 @@ describe('Address', () => {
 
 	test('applies custom class names and keeps defaults for the rest', () => {
 		const { container } = render(
-			<Address defaultCountry="US" autodetect={ false } classNames={ { input: 'my-input' } } onChange={ noop } />
+			<Address defaultCountry="US" autodetect={ false } classNames={ { input: 'my-input' } } />
 		);
 
 		expect(screen.getByLabelText('City *').className).toBe('my-input');

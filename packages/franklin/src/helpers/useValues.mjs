@@ -35,7 +35,11 @@ export function useValues(defaultCountry = 'US', originalValues = {}, onChange =
 		return nextValue;
 	}
 	
-	useEffect(() => onChange(allValues), [allValues]);
+	// Use a block body: whatever onChange returns would otherwise become the
+	// effect's cleanup, and React throws when it calls a non-function on unmount.
+	useEffect(() => {
+		onChange(allValues);
+	}, [allValues]);
 	
 	return [allValues, setValue];
 }
