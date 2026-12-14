@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout fixture</title>
+<!--
+	A checkout form as a server would render it: real, named inputs inside
+	<franklin-address>. ?load= picks how the element script arrives:
+	module (default), head-classic (UMD in <head>), or none.
+-->
+<script>
+	// Recorded for e2e/devices/smoke.mjs, which can't listen to the page the
+	// way Playwright does.
+	window.franklinErrors = [];
+	window.pageErrors = [];
+	addEventListener('franklin-error', event => window.franklinErrors.push(event.detail.phase));
+	addEventListener('error', event => window.pageErrors.push(String(event.message || event.error)));
+	addEventListener('unhandledrejection', event => window.pageErrors.push(String(event.reason)));
+	if ('head-classic' === new URLSearchParams(location.search).get('load')) {
+		document.write('<script src="/dist/element.umd.js"><\/script>');
+	}
+</script>
+</head>
+<body>
+<form id="checkout" method="get" action="/fixtures/received.html">
+	<franklin-address name="shipping" section="shipping" autodetect="off">
+		<div class="franklin__grid">
+			<label for="f-country">Country *</label>
+			<select id="f-country" name="shipping[country]" required>
+				<option value="US" selected>United States</option>
+				<option value="CA">Canada</option>
+				<option value="GB">United Kingdom</option>
+			</select>
+			<label for="f-address1">Address *</label>
+			<input id="f-address1" name="shipping[address1]" required autocomplete="shipping address-line1">
+			<label for="f-address2">Address line 2</label>
+			<input id="f-address2" name="shipping[address2]" autocomplete="shipping address-line2">
+			<label for="f-locality">City *</label>
+			<input id="f-locality" name="shipping[locality]" required autocomplete="shipping address-level2">
+			<label for="f-administrative_area">State *</label>
+			<input id="f-administrative_area" name="shipping[administrative_area]" required autocomplete="shipping address-level1">
+			<label for="f-postal_code">ZIP code *</label>
+			<input id="f-postal_code" name="shipping[postal_code]" required autocomplete="shipping postal-code">
+		</div>
+		<button type="submit" name="shipping[_refresh]" value="1" formnovalidate data-franklin-fallback>Update address fields</button>
+	</franklin-address>
+	<button type="submit" id="place-order">Place order</button>
+</form>
+<script>
+	if (!/load=(none|head-classic)/.test(location.search)) {
+		const script = document.createElement('script');
+		script.type = 'module';
+		script.src = '/dist/element.js';
+		document.body.append(script);
+	}
+</script>
+</body>
+</html>

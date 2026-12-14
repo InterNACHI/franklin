@@ -4,6 +4,10 @@ data/*
 data--backup/
 .amp/portals/
 
+# Playwright output
+test-results/
+playwright-report/
+
 # Logs
 logs
 *.log
