@@ -68,7 +68,8 @@ test.describe('enhanced', () => {
 		await page.goto('/fixtures/checkout.html');
 		await enhanced(page);
 		await page.locator('[name="shipping[country]"]').selectOption('CL');
-		await page.locator('[name="shipping[administrative_area]"]').selectOption('RM');
+		// The region list loads with Chile's file; until then the field is text.
+		await page.locator('select[name="shipping[administrative_area]"]').selectOption('RM');
 		await expect(page.locator('select[name="shipping[locality]"]')).toBeVisible();
 	});
 
