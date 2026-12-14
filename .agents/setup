@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb to build Franklin. Runs once per fresh orb and again on
+# stale snapshots, so every step must be idempotent and fast when warm.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+	echo "==> $1"
+	SECONDS=0
+}
+done_step() {
+	echo "    (${SECONDS}s)"
+}
+
+# Install the Node major in .node-version under ~/.local and link it into
+# ~/.local/bin, which comes before the orb's default Node in /usr/local/bin.
+step "Node.js"
+node_major="$(tr -d ' v\n\r' <.node-version | cut -d. -f1)"
+node_root="$HOME/.local/share/node"
+mkdir -p "$node_root" "$HOME/.local/bin"
+node_dir="$(find "$node_root" -maxdepth 1 -type d -name "v${node_major}.*" | sort -V | tail -1)"
+if [ -z "$node_dir" ] || [ ! -x "$node_dir/bin/node" ]; then
+	version="$(curl -fsS --compressed https://nodejs.org/dist/index.json |
+		jq -r --arg p "v${node_major}." '[.[] | select(.version | startswith($p))][0].version')"
+	node_dir="$node_root/$version"
+	mkdir -p "$node_dir"
+	curl -fsSL --compressed "https://nodejs.org/dist/$version/node-$version-linux-x64.tar.xz" |
+		tar -xJ -C "$node_dir" --strip-components=1
+fi
+for bin in node npm npx corepack; do
+	if [ -e "$node_dir/bin/$bin" ]; then
+		ln -sfn "$node_dir/bin/$bin" "$HOME/.local/bin/$bin"
+	else
+		rm -f "$HOME/.local/bin/$bin"
+	fi
+done
+export PATH="$HOME/.local/bin:$PATH"
+echo "    node $(node -v)"
+done_step
+
+# Use the pnpm version in package.json's packageManager field. The orb usually
+# has it already; otherwise install it with npm, since newer Node has no corepack.
+step "pnpm"
+pnpm_version="$(jq -r '.packageManager | sub("^pnpm@"; "") | sub("\\+.*$"; "")' package.json)"
+if [ "$(pnpm -v 2>/dev/null || true)" != "$pnpm_version" ]; then
+	npm install -g --silent "pnpm@$pnpm_version"
+	ln -sfn "$node_dir/bin/pnpm" "$HOME/.local/bin/pnpm"
+fi
+echo "    pnpm $(pnpm -v)"
+done_step
+
+step "pnpm install"
+CI=true pnpm install --frozen-lockfile
+done_step
+
+# The docs site imports @internachi/franklin from its dist folder, so build the
+# component once for the demo service.
+step "Build @internachi/franklin"
+pnpm --filter @internachi/franklin build
+done_step

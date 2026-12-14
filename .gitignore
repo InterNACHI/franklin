@@ -2,6 +2,7 @@ data/*
 !data/.gitkeep
 .idea/
 data--backup/
+.amp/portals/
 
 # Logs
 logs
