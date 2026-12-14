@@ -83,6 +83,15 @@ async function run() {
 		const country = buildCountry(code, names[code], definition, override, examples[code]);
 
 		const groups = subdivisionFiles.get(code);
+		// Some regions narrow the country's pattern, such as each Colombian
+		// department's first two digits. commerceguys checks the region's
+		// pattern instead of the country's, so Franklin does too.
+		const top = groups?.get(code);
+		const regional = top ? Object.entries(top.subdivisions).filter(([, s]) => s.postal_code_pattern) : [];
+		if (regional.length && country.postalCode) {
+			country.postalCode.subdivisions = Object.fromEntries(regional.map(([id, s]) => [id, s.postal_code_pattern]));
+		}
+
 		if (groups && country.subdivisionFields) {
 			const list = collectSubdivisions([code], groups, country.subdivisionFields, override, children);
 			if (EAGER.includes(code)) {

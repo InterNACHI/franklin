@@ -190,7 +190,7 @@ export class FranklinAddress extends HTMLElement {
 	}
 
 	#check(field: Field, input: HTMLInputElement) {
-		input.setCustomValidity(validateField(this.value.country, field, input.value, this.#options().labels));
+		input.setCustomValidity(validateField(this.value, field, input.value, this.#options().labels));
 	}
 
 	#update(field: Field | 'country', next: string, rerender: boolean) {

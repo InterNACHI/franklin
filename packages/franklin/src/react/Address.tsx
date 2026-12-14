@@ -207,7 +207,7 @@ function AddressFields(props: AddressProps & { last: RefObject<AddressValue | nu
 		const required = enforceRequired && config.required;
 		const check = (input: HTMLInputElement, text: string) => {
 			if (validate) {
-				input.setCustomValidity(validateField(value.country, field, text, labels));
+				input.setCustomValidity(validateField(value, field, text, labels));
 			}
 		};
 

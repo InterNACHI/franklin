@@ -6,7 +6,8 @@
 // trailing columns are dropped. Fields are letters (see LETTERS), a layout is
 // rows of letters separated by `,`, and a subdivision list is entries
 // separated by `~`, each `code=name=local name=1`, where `1` marks an entry
-// with children. The encoder throws if a value contains a separator it uses,
+// with children. Regional postal code patterns are `code=pattern` entries
+// separated by `~`. The encoder throws if a value contains a separator it uses,
 // so new upstream data cannot corrupt the output silently.
 
 const LETTERS = {
@@ -35,6 +36,7 @@ export function encodeCountry(code, country) {
 		country.locale,
 		layout(country.localLayout),
 		pairs(country.defaults),
+		Object.entries(postal.subdivisions || {}).map(([id, pattern]) => `${ check(id, '~=') }=${ check(pattern, '~=') }`).join('~'),
 	].map(value => check(value ?? '', ';\n'));
 	while ('' === columns[columns.length - 1]) {
 		columns.pop();

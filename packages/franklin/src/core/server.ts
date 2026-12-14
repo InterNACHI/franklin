@@ -130,7 +130,7 @@ export function validateAddress(input: Partial<Record<string, unknown>>, options
 			errors[field] = `Enter a ${ config.label }.`;
 			continue;
 		}
-		const message = validateField(address.country, field, address[field], options.labels);
+		const message = validateField(address, field, address[field], options.labels);
 		if (message) {
 			errors[field] = message;
 		}

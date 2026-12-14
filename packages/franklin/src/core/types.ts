@@ -26,7 +26,8 @@ export interface CountryData {
 	locale?: string;
 	required: Field[];
 	types?: Partial<Record<Field, string>>;
-	postalCode?: { pattern: string; prefix?: string; examples?: string[] };
+	/** `subdivisions` maps a top-level subdivision code to the pattern that replaces `pattern` there. */
+	postalCode?: { pattern: string; prefix?: string; examples?: string[]; subdivisions?: Record<string, string> };
 	defaults?: Partial<Record<Field, string>>;
 	subdivisionFields?: Field[];
 	subdivisions?: SubdivisionEntry[];

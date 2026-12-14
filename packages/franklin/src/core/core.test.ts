@@ -96,20 +96,30 @@ describe('postal codes', () => {
 		['US', '95014', '95014'],
 	])('%s: normalizes %j to %j', (country, input, expected) => {
 		expect(normalizeField(country, 'postal_code', input)).toBe(expected);
-		expect(validateField(country, 'postal_code', input)).toBe('');
+		expect(validateField({ country }, 'postal_code', input)).toBe('');
 	});
 
 	test('rejects a code in the wrong format with an example', () => {
-		expect(validateField('NL', 'postal_code', '548 KL')).toBe('Enter a valid Postal Code, such as 1234 AB.');
-		expect(validateField('NL', 'postal_code', '')).toBe('');
-		expect(validateField('NL', 'locality', 'anything')).toBe('');
+		expect(validateField({ country: 'NL' }, 'postal_code', '548 KL')).toBe('Enter a valid Postal Code, such as 1234 AB.');
+		expect(validateField({ country: 'NL' }, 'postal_code', '')).toBe('');
+		expect(validateField({ country: 'NL' }, 'locality', 'anything')).toBe('');
+	});
+
+	test('checks a postal code against its region where the region narrows it, as commerceguys does', () => {
+		// Bogotá's codes start with 11, Antioquia's with 05.
+		expect(validateField({ country: 'CO', administrative_area: 'DC' }, 'postal_code', '110111')).toBe('');
+		expect(validateField({ country: 'CO', administrative_area: 'ANT' }, 'postal_code', '110111')).toMatch(/^Enter a valid/);
+		expect(validateField({ country: 'CO', administrative_area: 'ANT' }, 'postal_code', '050001')).toBe('');
+		expect(validateField({ country: 'CO' }, 'postal_code', '110111')).toBe('');
+		// Taiwan's five-digit codes would fail China's six-digit pattern.
+		expect(validateField({ country: 'CN', administrative_area: 'TW' }, 'postal_code', '10048')).toBe('');
 	});
 
 	test('accepts every country\'s own example codes, typed in lowercase (#1)', () => {
 		const failures = getCountryOptions().map(option => option.value).flatMap(country => {
 			const form = getAddressForm(createAddress({ country }));
 			return (form.fields.postal_code?.examples || [])
-				.filter(example => validateField(country, 'postal_code', example.toLowerCase()))
+				.filter(example => validateField({ country }, 'postal_code', example.toLowerCase()))
 				.map(example => `${ country } ${ example }`);
 		});
 		expect(failures).toEqual([]);

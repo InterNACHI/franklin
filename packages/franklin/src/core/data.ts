@@ -114,7 +114,7 @@ export async function loadSubdivisionLists(keys: string[]): Promise<void> {
 }
 
 function decodeCountry(line: string): CountryData {
-	const [, name, layout, required, types, pattern, prefix, examples, subdivisionFields, subdivisions, locale, localLayout, defaults] = line.split(';');
+	const [, name, layout, required, types, pattern, prefix, examples, subdivisionFields, subdivisions, locale, localLayout, defaults, regional] = line.split(';');
 	const country: CountryData = { name, layout: rows(layout), required: fields(required) };
 	if (types) {
 		country.types = pairs(types);
@@ -126,6 +126,9 @@ function decodeCountry(line: string): CountryData {
 		}
 		if (examples) {
 			country.postalCode.examples = examples.split(',');
+		}
+		if (regional) {
+			country.postalCode.subdivisions = Object.fromEntries(regional.split('~').map(entry => entry.split('=')));
 		}
 	}
 	if (subdivisionFields) {

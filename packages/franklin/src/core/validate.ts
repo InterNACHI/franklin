@@ -1,6 +1,6 @@
 import { getCountry } from './data';
 import { getLabel } from './labels';
-import type { Field } from './types';
+import type { AddressValue, Field } from './types';
 
 /**
  * Cleans up a value the way the country writes it. Every field is trimmed and
@@ -36,22 +36,25 @@ export function normalizeField(countryCode: string, field: Field, value: string)
 }
 
 /**
- * Returns why a value is invalid, or an empty string when it is valid or
- * empty. Required fields are left to the browser's own `required` check.
- * The server should validate too.
+ * Returns why `value` is invalid for `field` in `address`, or an empty string
+ * when it is valid or empty. The address supplies the country and, where a
+ * region narrows the postal code (each Colombian department has its own first
+ * two digits), the region. Required fields are left to the browser's own
+ * `required` check. The server should validate too.
  */
-export function validateField(countryCode: string, field: Field, value: string, labels?: Record<string, string>): string {
-	const country = getCountry(countryCode);
+export function validateField(address: Pick<AddressValue, 'country'> & Partial<AddressValue>, field: Field, value: string, labels?: Record<string, string>): string {
+	const country = getCountry(address.country);
 	if ('postal_code' !== field || !country.postalCode || !value.trim()) {
 		return '';
 	}
 
-	if (postalCodePattern(country.postalCode.pattern).test(normalizeField(countryCode, field, value))) {
+	const pattern = postalCodePattern(country.postalCode.subdivisions?.[address.administrative_area ?? ''] ?? country.postalCode.pattern);
+	if (pattern.test(normalizeField(address.country, field, value))) {
 		return '';
 	}
 
 	const label = getLabel(country, field, labels);
-	const [example] = country.postalCode.examples || [];
+	const [example] = (country.postalCode.examples || []).filter(candidate => pattern.test(candidate));
 	return example
 		? `Enter a valid ${ label }, such as ${ example }.`
 		: `Enter a valid ${ label }.`;

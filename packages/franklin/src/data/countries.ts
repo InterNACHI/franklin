@@ -48,8 +48,8 @@ CI;Côte d’Ivoire;X1,2,CX;1C
 CK;Cook Islands;1,2,C;1C
 CL;Chile;1,2,ZC,S;1CS;Sregion,Ccommune;\d{7};;8340457,8720019;SC
 CM;Cameroon;1,2,C;1C
-CN;China;1,2,D,C,SZ;1CSZ;Ddistrict;\d{6};;266033,317204;SCD;;zh-Hans;Z,SCD,1,2
-CO;Colombia;1,2,D,CSZ;1CS;Sdepartment,Dneighborhood;\d{6};;111221,130001;S
+CN;China;1,2,D,C,SZ;1CSZ;Ddistrict;\d{6};;266033,317204;SCD;;zh-Hans;Z,SCD,1,2;;MO=999078~TW=\d{3}(\d{2,3})?~HK=999077
+CO;Colombia;1,2,D,CSZ;1CS;Sdepartment,Dneighborhood;\d{6};;111221,130001;S;;;;;DC=11\d{4}~AMA=91\d{4}~ANT=05\d{4}~ARA=81\d{4}~ATL=08\d{4}~BOL=13\d{4}~BOY=15\d{4}~CAL=17\d{4}~CAQ=18\d{4}~CAS=85\d{4}~CAU=19\d{4}~CES=20\d{4}~COR=23\d{4}~CUN=25\d{4}~CHO=27\d{4}~GUA=94\d{4}~GUV=95\d{4}~HUI=41\d{4}~LAG=44\d{4}~MAG=47\d{4}~MET=50\d{4}~NAR=52\d{4}~NSA=54\d{4}~PUT=86\d{4}~QUI=63\d{4}~RIS=66\d{4}~SAP=88\d{4}~SAN=68\d{4}~SUC=70\d{4}~TOL=73\d{4}~VAC=76\d{4}~VAU=97\d{4}~VID=99\d{4}
 CP;Clipperton Island;1,2,C;1C
 CR;Costa Rica;1,2,SC,Z;1CS;;\d{4,5}|\d{3}-\d{4};;1000,2010;S
 CU;Cuba;1,2,CS,Z;1C;;\d{5};;10700;S
