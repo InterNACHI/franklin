@@ -50,8 +50,8 @@ accepts what Franklin submits.
 
 Put real inputs inside `<franklin-address>` and the element upgrades them, so the form still
 works if JavaScript is off or the script fails. [`docs/examples/`](docs/examples/) shows this for
-plain HTML, Express, Next.js, and PHP, using `renderAddressHTML()` and `validateAddress()` from
-`@internachi/franklin/core` on the server.
+plain HTML, Express, and Next.js, using `renderAddressHTML()` and `validateAddress()` from
+`@internachi/franklin/core` on the server, and for Laravel with laravel-addressing.
 
 When a visitor presses Back after submitting, browsers often show the form empty or with the
 server's old values. Franklin saves the address for the tab when the page is hidden and puts it
