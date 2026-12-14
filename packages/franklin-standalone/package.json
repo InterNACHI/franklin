@@ -29,7 +29,7 @@
     "@internachi/franklin": "workspace:^"
   },
   "devDependencies": {
-    "preact": "^10.29.8",
+    "preact": "^11.3.0",
     "tsdown": "^0.23.10"
   }
 }
