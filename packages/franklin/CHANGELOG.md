@@ -1,5 +1,11 @@
 # @internachi/franklin
 
+## 0.8.1
+
+### Patch Changes
+
+- 1d44707: Fix an error thrown when `<Address>` unmounts, which happened whenever `onChange` was omitted or returned a value.
+
 ## 0.8.0
 
 ### Minor Changes
