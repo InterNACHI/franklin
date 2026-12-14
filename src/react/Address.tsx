@@ -70,15 +70,15 @@ const defaultComponents: AddressComponents = {
  * fields instead of breaking the page.
  */
 export function Address(props: AddressProps) {
-	const last = useRef<AddressValue | null>(null);
+	const lastRef = useRef<AddressValue | null>(null);
 	return (
-		<AddressBoundary props={ props } last={ last }>
-			<AddressFields { ...props } last={ last } />
+		<AddressBoundary props={ props } lastRef={ lastRef }>
+			<AddressFields { ...props } lastRef={ lastRef } />
 		</AddressBoundary>
 	);
 }
 
-function AddressFields(props: AddressProps & { last: RefObject<AddressValue | null> }) {
+function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue | null> }) {
 	const {
 		name = 'address',
 		onChange,
@@ -107,18 +107,21 @@ function AddressFields(props: AddressProps & { last: RefObject<AddressValue | nu
 	const [internal, setInternal] = useState<Partial<AddressValue> | null>(null);
 	const controlled = undefined !== props.value;
 	const value = createAddress(controlled ? props.value : (internal ?? restored ?? props.defaultValue ?? {}), fallbackCountry);
-	props.last.current = value;
+	// Written during render on purpose: when rendering this address throws,
+	// the error boundary's fallback still submits what the customer chose.
+	const { lastRef } = props;
+	// oxlint-disable-next-line react/refs
+	lastRef.current = value;
 
-	const { last } = props;
 	useEffect(() => {
 		const save = () => {
-			if (last.current) {
-				saveAddress(name, last.current);
+			if (lastRef.current) {
+				saveAddress(name, lastRef.current);
 			}
 		};
 		window.addEventListener('pagehide', save);
 		return () => window.removeEventListener('pagehide', save);
-	}, [name, last]);
+	}, [name, lastRef]);
 
 	// Error boundaries don't see errors thrown in event handlers, so rethrow
 	// them during render, where the boundary catches them.
@@ -262,7 +265,7 @@ function AddressFields(props: AddressProps & { last: RefObject<AddressValue | nu
 
 interface BoundaryProps {
 	props: AddressProps;
-	last: RefObject<AddressValue | null>;
+	lastRef: RefObject<AddressValue | null>;
 	children: ReactNode;
 }
 
@@ -289,8 +292,8 @@ class AddressBoundary extends Component<BoundaryProps, { failed: boolean }> {
 		if (!this.state.failed) {
 			return this.props.children;
 		}
-		const { props, last } = this.props;
-		return <PlainFields name={ props.name || 'address' } value={ last.current ?? startingAddress(props) } classNames={ props.classNames } />;
+		const { props, lastRef } = this.props;
+		return <PlainFields name={ props.name || 'address' } value={ lastRef.current ?? startingAddress(props) } classNames={ props.classNames } />;
 	}
 }
 

@@ -1,47 +1,98 @@
 {
-  "name": "@internachi/franklin-monorepo",
-  "private": true,
-  "type": "module",
-  "repository": "https://github.com/InterNACHI/franklin.git",
-  "license": "MIT",
-  "packageManager": "pnpm@12.29.0",
-  "engines": {
-    "node": ">=24"
+  "name": "@internachi/franklin",
+  "version": "1.0.0",
+  "description": "A universal mailing address input for every country",
+  "keywords": [
+    "address",
+    "address form",
+    "postal address",
+    "international",
+    "react",
+    "web component",
+    "custom element"
+  ],
+  "homepage": "https://internachi.github.io/franklin/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InterNACHI/franklin.git"
   },
+  "bugs": "https://github.com/InterNACHI/franklin/issues",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/element.umd.js"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/element.umd.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "build": "pnpm -r build",
-    "dev": "pnpm --parallel -r dev",
+    "dev": "vite docs",
+    "build": "tsdown && vite build docs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browsers": "playwright test",
     "test:devices": "node e2e/devices/smoke.mjs",
     "lint": "oxlint",
-    "check": "pnpm lint && pnpm -r typecheck && pnpm test && pnpm build && pnpm -r --filter './packages/*' exec publint",
-    "build-data": "node scripts/build-data/index.mjs",
-    "changeset": "changeset",
-    "release": "pnpm build && changeset publish"
+    "typecheck": "tsc",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && publint --strict",
+    "build-data": "node scripts/build-data/index.mjs"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "@changesets/cli": "^3.2.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "browserstack-local": "^1.5.17",
-    "countries-and-timezones": "^3.4.1",
-    "country-json": "^1.1.4",
     "jsdom": "^31.3.0",
     "oxlint": "^1.97.0",
     "publint": "^0.3.25",
     "react": "^19.3.1",
+    "react-country-flag": "^3.1.0",
     "react-dom": "^19.3.1",
+    "react-syntax-highlighter": "^16.1.2",
     "selenium-webdriver": "^4.55.0",
+    "strip-indent": "^4.1.1",
     "tailwindcss": "^4.3.5",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2",
-    "xml2js": "^0.6.2"
+    "vitest": "^5.1.2"
   }
 }

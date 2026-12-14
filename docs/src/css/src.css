@@ -2,7 +2,7 @@
 @plugin "@tailwindcss/forms";
 
 /* The docs render the Franklin component from its built package. */
-@source "../../../packages/franklin/src";
+@source "../../../src";
 
 /*
  * Tailwind 4 changed the default font stack and border color; keep the

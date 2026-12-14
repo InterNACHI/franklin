@@ -6,7 +6,7 @@ const shared = {
 	target: 'es2022',
 	sourcemap: true,
 	// Keep the classic `React.createElement` runtime so the bundle works with
-	// any React the consumer provides (and with `preact/compat` in standalone).
+	// any React the consumer provides.
 	inputOptions: {
 		transform: { jsx: 'react' },
 	},

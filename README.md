@@ -17,11 +17,9 @@ your feedback. Please [try out the demo](https://internachi.github.io/franklin/)
 [join a discussion](https://github.com/InterNACHI/franklin/discussions) if you find something
 that doesn't work as you would expect!
 
-## Packages
+## Usage
 
-### `@internachi/franklin`
-
-One package, three entry points:
+`npm install @internachi/franklin` gives you three entry points:
 
 - `@internachi/franklin` exports the React `<Address>` component.
 - `@internachi/franklin/element` registers a `<franklin-address>` custom element for pages
@@ -67,18 +65,17 @@ back only on a Back or Forward visit. A controlled React `<Address>` leaves that
 
 ## Development
 
-Franklin uses [pnpm](https://pnpm.io/) workspaces and Node 24 (see `.node-version`).
+Franklin uses npm and Node 24 (see `.node-version`).
 
-- `pnpm install` installs everything
-- `pnpm dev` rebuilds the packages on change and serves the docs site
-- `pnpm test` runs the test suite with Vitest
-- `pnpm lint` lints with oxlint
-- `pnpm build` builds the packages and the docs site
-- `pnpm build-data` regenerates `packages/franklin/src/data/` from commerceguys/addressing
+- `npm ci` installs everything
+- `npm run dev` serves the docs site, which reloads as you edit `src/`
+- `npm test` runs the unit tests with Vitest
+- `npm run test:browsers` runs the browser tests with Playwright (build first)
+- `npm run check` runs lint, type checks, tests, build, and publint, as CI does
+- `npm run build-data` regenerates `src/data/` from commerceguys/addressing
 
 ## Releasing
 
-Releases use [Changesets](https://github.com/changesets/changesets). Run `pnpm changeset` to describe a
-change in a pull request. Once merged, a "Version Packages" pull request collects pending changesets, and
-merging that one publishes both packages to npm from GitHub Actions. The docs site deploys to GitHub Pages
-on every push to `main`.
+Bump the version in `package.json` in a pull request. After it merges, publish a GitHub release tagged
+`v<version>` and let GitHub generate the notes; the Release workflow publishes it to npm. The docs site
+deploys to GitHub Pages on every push to `main`.

@@ -1,12 +1,8 @@
 services:
-  # Rebuilds packages/franklin/dist when the component source changes.
-  franklin:
-    command: pnpm dev
-    cwd: packages/franklin
   # The demo and docs site, served by Vite under its GitHub Pages base path.
+  # It imports Franklin from src/, so source edits reload without a build.
   docs:
-    command: pnpm exec vite --host 0.0.0.0 --port "$PORT" --strictPort
-    cwd: docs
+    command: npx vite docs --host 0.0.0.0 --port "$PORT" --strictPort
     portal:
       url: /franklin/
       title: Franklin demo

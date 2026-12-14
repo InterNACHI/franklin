@@ -5,7 +5,7 @@
 //   BROWSERSTACK_USERNAME=… BROWSERSTACK_ACCESS_KEY=… node e2e/devices/smoke.mjs
 //
 // Without credentials it runs the same checks in local headless Chrome, to
-// try changes to this script. Run `pnpm build` first. Exits 1 if any
+// try changes to this script. Run `npm run build` first. Exits 1 if any
 // platform fails.
 import { spawn } from 'node:child_process';
 import { promisify } from 'node:util';

@@ -1,36 +1,46 @@
 name: Release
 
+# Publishes to npm when a GitHub release is published. Set the version in
+# package.json first, then create a release tagged with it (v1.2.3) and let
+# GitHub generate the notes.
+
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    # Forks get the version pull request but never publish.
+  publish:
+    # Forks never publish.
     if: github.repository == 'InterNACHI/franklin'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # version commits, tags, and GitHub releases
-      pull-requests: write # the "Version Packages" pull request
+      contents: read
       id-token: write # npm trusted publishing (OIDC), with provenance
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
           package-manager-cache: false # never publish from a cached install
-      - run: pnpm install --frozen-lockfile
-      # While changesets are pending, opens or updates a "Version Packages"
-      # pull request. Merging that pull request publishes to npm.
-      - uses: changesets/action@v2
-        with:
-          publish-script: pnpm release
+      - name: Check the tag matches package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The release tag $TAG does not match package.json's version $version."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run build
+      # A prerelease (v1.1.0-beta.1) publishes under the "next" tag.
+      - run: npm publish --tag ${{ github.event.release.prerelease && 'next' || 'latest' }}

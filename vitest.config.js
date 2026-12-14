@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	test: {
-		include: ['packages/*/src/**/*.test.{js,jsx,mjs,ts,tsx}'],
+		include: ['src/**/*.test.{ts,tsx}'],
 		environment: 'jsdom',
 	},
 });

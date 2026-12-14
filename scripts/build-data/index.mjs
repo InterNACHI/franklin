@@ -22,7 +22,7 @@ const COMMERCEGUYS_VERSION = 'v2.4.0';
 // for the US and Canada, where most addresses come from.
 const EAGER = ['US', 'CA'];
 
-const OUTPUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'franklin', 'src', 'data');
+const OUTPUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'data');
 
 const FIELDS = {
 	addressLine1: 'address1',

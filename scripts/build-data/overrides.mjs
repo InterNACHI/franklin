@@ -6,7 +6,7 @@
 // fixes belong upstream instead.
 //
 // `types` sets the label type of a field (see the labels in
-// packages/franklin/src/core/labels.ts). `order` lists subdivision codes in
+// src/core/labels.ts). `order` lists subdivision codes in
 // the order people expect; codes it leaves out follow in the data's order.
 
 export default {
