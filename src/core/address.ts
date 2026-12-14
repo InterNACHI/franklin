@@ -24,7 +24,7 @@ const AUTOCOMPLETE: Record<Field, string> = {
 
 /** Builds a complete address from a partial one, filling in country defaults. */
 export function createAddress(value: Partial<AddressValue> = {}, defaultCountry = 'US'): AddressValue {
-	const country = value.country || defaultCountry;
+	const country = value.country?.trim().toUpperCase() || defaultCountry;
 	const address = { country } as AddressValue;
 	for (const field of FIELDS) {
 		address[field] = value[field] ?? getCountry(country).defaults?.[field] ?? '';
@@ -34,8 +34,9 @@ export function createAddress(value: Partial<AddressValue> = {}, defaultCountry 
 
 /**
  * Returns the address with one field changed. Changing the country keeps the
- * street address and clears the rest; changing a subdivision clears the
- * fields whose choices depend on it.
+ * street address and clears the rest. Fields below a changed subdivision keep
+ * their values; `getAddressForm()` clears them only when its new list has no
+ * matching choice, so a city typed before its state survives.
  */
 export function changeAddress(value: AddressValue, field: Field | 'country', next: string): AddressValue {
 	if ('country' === field) {
@@ -45,26 +46,36 @@ export function changeAddress(value: AddressValue, field: Field | 'country', nex
 		return createAddress({ country: next, address1: value.address1, address2: value.address2 });
 	}
 
-	const changed = { ...value, [field]: next };
-	const subdivisionFields = getCountry(value.country).subdivisionFields || [];
-	const index = subdivisionFields.indexOf(field);
-	if (-1 !== index && next !== value[field]) {
-		for (const dependent of subdivisionFields.slice(index + 1)) {
-			changed[dependent] = '';
-		}
-	}
-	return changed;
+	return next === value[field] ? value : { ...value, [field]: next };
 }
 
-/** Describes the form for an address: its rows, labels, rules, and choices. */
-export function getAddressForm(value: AddressValue, options: FormOptions = {}): AddressForm {
-	const country = getCountry(value.country);
+/**
+ * Describes the form for an address: its rows, labels, rules, and choices,
+ * and the address to show in it. Where a field has a list, that address holds
+ * the list's code: a name such as "California" becomes `CA`, and a value the
+ * list doesn't have becomes empty.
+ */
+export function getAddressForm(input: AddressValue, options: FormOptions = {}): AddressForm {
+	const country = getCountry(input.country);
 	const local = usesLocalNames(country, options.locale);
 	const rows = (local && country.localLayout) || country.layout;
+	const used = rows.flat();
 	const pending: string[] = [];
 	const fields: AddressForm['fields'] = {};
 
-	for (const field of rows.flat()) {
+	// Parents before children, whatever order the layout shows them in, since
+	// each list depends on the choice above it.
+	const value = { ...input };
+	const lists: Partial<Record<Field, Option[]>> = {};
+	for (const field of country.subdivisionFields || []) {
+		const list = used.includes(field) ? subdivisionOptions(value, country, field, local, pending) : undefined;
+		if (list) {
+			lists[field] = list;
+			value[field] = matchChoice(list, value[field]);
+		}
+	}
+
+	for (const field of used) {
 		const config: FieldConfig = {
 			name: field,
 			label: getLabel(country, field, options.labels),
@@ -72,9 +83,8 @@ export function getAddressForm(value: AddressValue, options: FormOptions = {}): 
 			autocomplete: autocomplete(field, options.section),
 		};
 
-		const list = subdivisionOptions(value, country, field, local, pending);
-		if (list) {
-			config.options = list;
+		if (lists[field]) {
+			config.options = lists[field];
 		}
 
 		if ('postal_code' === field && country.postalCode?.examples) {
@@ -84,7 +94,7 @@ export function getAddressForm(value: AddressValue, options: FormOptions = {}): 
 		fields[field] = config;
 	}
 
-	return { country: value.country, rows, fields, pending };
+	return { country: value.country, value, rows, fields, pending };
 }
 
 /** Loads the subdivision lists the address's form needs. */
@@ -142,6 +152,15 @@ function subdivisionOptions(value: AddressValue, country: CountryData, field: Fi
 		{ value: '', label: '--' },
 		...list.map(entry => ({ value: entry[0], label: subdivisionLabel(entry, local) })),
 	];
+}
+
+// The choice's code for a code or name in any case, or '' when no choice fits.
+function matchChoice(choices: Option[], value: string): string {
+	const wanted = value.trim().toLowerCase();
+	if (!wanted) {
+		return '';
+	}
+	return choices.find(choice => choice.value && (choice.value.toLowerCase() === wanted || choice.label.toLowerCase() === wanted))?.value ?? '';
 }
 
 function subdivisionLabel([code, name, localName]: SubdivisionEntry, local: boolean): string {

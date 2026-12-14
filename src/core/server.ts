@@ -31,8 +31,8 @@ export interface RenderOptions extends FormOptions {
  */
 export function renderAddressHTML(value: Partial<AddressValue>, options: RenderOptions = {}): string {
 	const name = options.name || 'address';
-	const address = createAddress(value);
-	const form = getAddressForm(address, options);
+	const form = getAddressForm(createAddress(value), options);
+	const address = form.value;
 	const css = options.classNames || {};
 	const cls = (base: string, extra?: string) => extra ? `${ base } ${ extra }` : base;
 
@@ -127,7 +127,7 @@ export function validateAddress(input: Partial<Record<string, unknown>>, options
 			continue;
 		}
 		if (config.required && !address[field]) {
-			errors[field] = `Enter a ${ config.label }.`;
+			errors[field] = `${ config.label } is required.`;
 			continue;
 		}
 		const message = validateField(address, field, address[field], options.labels);

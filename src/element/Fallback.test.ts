@@ -168,6 +168,33 @@ describe('fallback inputs', () => {
 		expect(postcode.labels![0].textContent).toBe('Postal Code *');
 		expect(postcode.required).toBe(true);
 	});
+
+	test('patching keeps the chosen country and state when the element\'s options differ from the server\'s', () => {
+		// The server lists no preferred countries and labels states its own way.
+		document.body.innerHTML = `<form><franklin-address-5 name="shipping" autodetect="off" preferred-countries="CA,US">${
+			core.renderAddressHTML({ country: 'US', administrative_area: 'CO' }, { name: 'shipping' }).replace('>Colorado<', '>Colorado (CO)<')
+		}</franklin-address-5></form>`;
+
+		defineFranklinAddress('franklin-address-5');
+
+		expect(document.querySelector('franklin-address-5')!.hasAttribute('enhanced')).toBe(true);
+		expect(field('country').options[0].value).toBe('CA');
+		expect(submitted()).toMatchObject({ 'shipping[country]': 'US', 'shipping[administrative_area]': 'CO' });
+	});
+
+	test('choosing a region rechecks a postal code the region narrows', async () => {
+		await core.loadSubdivisions(core.createAddress({ country: 'CO' }));
+		document.body.innerHTML = `<form><franklin-address-6 name="shipping" autodetect="off">${
+			core.renderAddressHTML({ country: 'CO', administrative_area: 'DC', postal_code: '050001' }, { name: 'shipping' })
+		}</franklin-address-6></form>`;
+		defineFranklinAddress('franklin-address-6');
+		expect(field('postal_code').validationMessage).toMatch(/^Enter a valid/);
+
+		field('administrative_area').value = 'ANT';
+		field('administrative_area').dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(field('postal_code').validationMessage).toBe('');
+	});
 });
 
 describe('region lists that load on demand', () => {

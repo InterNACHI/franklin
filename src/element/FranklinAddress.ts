@@ -4,6 +4,10 @@ import type { AddressForm, AddressValue, Field, FormOptions, Option } from '../c
 
 type Control = HTMLInputElement | HTMLSelectElement;
 
+// Server-side rendering imports this module where HTMLElement doesn't exist.
+// The class only needs it once the browser constructs an element.
+const Base = ('undefined' === typeof HTMLElement ? class {} : HTMLElement) as typeof HTMLElement;
+
 /**
  * PROTOTYPE: progressive enhancement of server-rendered address inputs.
  *
@@ -24,7 +28,7 @@ type Control = HTMLInputElement | HTMLSelectElement;
  * - Never throws out of a callback. On a failure it reports a
  *   `franklin-error` event and leaves (or puts back) plain inputs.
  */
-export class FranklinAddress extends HTMLElement {
+export class FranklinAddress extends Base {
 	static observedAttributes = ['name', 'country', 'locale', 'section', 'preferred-countries', 'autodetect', 'labels'];
 
 	#value: AddressValue | null = null;
@@ -153,7 +157,7 @@ export class FranklinAddress extends HTMLElement {
 			// We already removed the server's markup; put back plain fields
 			// that hold every field any country requires.
 			try {
-				this.replaceChildren(safeForm(this.#name, this.#value, this.querySelector('select')), ...this.#fallbackOnly);
+				this.replaceChildren(safeForm(this.#name, this.#value, this.querySelector('select'), this.#options().section), ...this.#fallbackOnly);
 			} catch {
 				// Leave whatever is there; its inputs still submit.
 			}
@@ -207,19 +211,10 @@ export class FranklinAddress extends HTMLElement {
 
 	#render() {
 		const options = this.#options();
-		let value = this.value;
-		let form = getAddressForm(value, options);
-
 		// A fallback text field may hold a name, such as "California", where
-		// Franklin shows a list of codes. Pick the matching choice. This names
-		// the same place, so it keeps the fields below it, such as the comuna.
-		for (const field of ['administrative_area', 'locality'] as const) {
-			const choice = matchChoice(form.fields[field]?.options, value[field]);
-			if (undefined !== choice && choice !== value[field]) {
-				value = { ...value, [field]: choice };
-				form = getAddressForm(value, options);
-			}
-		}
+		// Franklin shows a list of codes; the form's value holds the code.
+		const form = getAddressForm(this.value, options);
+		const { value } = form;
 
 		if (form.pending.length) {
 			loadSubdivisions(value, options).then(() => this.#guard('render', () => this.#render()));
@@ -241,6 +236,12 @@ export class FranklinAddress extends HTMLElement {
 		this.#value = value;
 		this.#enhanced = true;
 		this.setAttribute('enhanced', '');
+
+		// A region can narrow the postal code pattern, so recheck it.
+		const postalCode = this.#controls().get('postal_code');
+		if (postalCode instanceof HTMLInputElement) {
+			this.#check('postal_code', postalCode);
+		}
 
 		if (focused && !this.contains(focused) && focused.id) {
 			(this.querySelector(`#${ CSS.escape(focused.id) }`) as HTMLElement | null)?.focus();
@@ -267,13 +268,15 @@ export class FranklinAddress extends HTMLElement {
 					old.setAttribute(attribute, set);
 				}
 			}
+			// Read before moving the options, which empties `fresh`.
+			const wanted = fresh.value;
 			if (old instanceof HTMLSelectElement && optionsKey(old) !== optionsKey(fresh as HTMLSelectElement)) {
 				old.replaceChildren(...fresh.children);
 			}
-			// Usually equal; differs when a restored address or a mapped code
-			// replaces what the server rendered.
-			if (old.value !== fresh.value) {
-				old.value = fresh.value;
+			// Usually equal; differs when the options changed, or a restored
+			// address or a mapped code replaces what the server rendered.
+			if (old.value !== wanted) {
+				old.value = wanted;
 			}
 			const label = fresh.labels?.[0] ?? grid.querySelector(`label[for="${ CSS.escape(fresh.id) }"]`);
 			const oldLabel = old.labels?.[0];
@@ -313,14 +316,6 @@ export class FranklinAddress extends HTMLElement {
 		}
 		return grid;
 	}
-}
-
-function matchChoice(choices: Option[] | undefined, value: string): string | undefined {
-	if (!choices || !value) {
-		return undefined;
-	}
-	const wanted = value.toLowerCase();
-	return choices.find(choice => choice.value.toLowerCase() === wanted || choice.label.toLowerCase() === wanted)?.value;
 }
 
 function optionsKey(select: HTMLSelectElement) {
@@ -377,15 +372,16 @@ function column(id: string, label: string, required: boolean, control: HTMLEleme
 
 // The last resort after a failure: no country data, just the fields every
 // country's required set falls within. The server validates and normalizes.
-const SAFE_FIELDS: [Field, string][] = [
-	['address1', 'Address line 1'],
-	['address2', 'Address line 2'],
-	['locality', 'City / Town'],
-	['administrative_area', 'State / Province / Region'],
-	['postal_code', 'Postal code'],
+const SAFE_FIELDS: [Field, string, string][] = [
+	['address1', 'Address line 1', 'address-line1'],
+	['address2', 'Address line 2', 'address-line2'],
+	['locality', 'City / Town', 'address-level2'],
+	['administrative_area', 'State / Province / Region', 'address-level1'],
+	['postal_code', 'Postal code', 'postal-code'],
 ];
 
-function safeForm(name: string, value: AddressValue | null, countrySelect: HTMLSelectElement | null) {
+function safeForm(name: string, value: AddressValue | null, countrySelect: HTMLSelectElement | null, section: string | undefined) {
+	const token = (autofill: string) => section ? `${ section } ${ autofill }` : autofill;
 	const grid = document.createElement('div');
 	grid.className = 'franklin__grid franklin__grid--safe';
 	const country = countrySelect?.cloneNode(true) as HTMLSelectElement | undefined;
@@ -393,10 +389,10 @@ function safeForm(name: string, value: AddressValue | null, countrySelect: HTMLS
 		country.value = value?.country ?? country.value;
 		grid.append(column(country.id, 'Country', true, country));
 	} else {
-		grid.append(input(name, 'country', 'Country code', true, 'country', undefined, value?.country ?? ''));
+		grid.append(input(name, 'country', 'Country code', true, token('country'), undefined, value?.country ?? ''));
 	}
-	for (const [field, label] of SAFE_FIELDS) {
-		grid.append(input(name, field, label, 'address1' === field, 'off', undefined, value?.[field] ?? ''));
+	for (const [field, label, autofill] of SAFE_FIELDS) {
+		grid.append(input(name, field, label, 'address1' === field, token(autofill), undefined, value?.[field] ?? ''));
 	}
 	return grid;
 }

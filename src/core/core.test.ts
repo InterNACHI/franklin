@@ -79,10 +79,24 @@ describe('changeAddress', () => {
 		expect(changeAddress(address, 'country', 'CA')).toEqual(createAddress({ country: 'CA', address1: '1 Main St' }));
 	});
 
-	test('clears the comuna when the region changes', () => {
-		const address = createAddress({ country: 'CL', administrative_area: 'RM', locality: 'Providencia' });
-		expect(changeAddress(address, 'administrative_area', 'VS').locality).toBe('');
-		expect(changeAddress(address, 'address1', 'x').locality).toBe('Providencia');
+	test('clears a comuna the new region doesn\'t have', async () => {
+		const changed = changeAddress(createAddress({ country: 'CL', administrative_area: 'RM', locality: 'Providencia' }), 'administrative_area', 'VS');
+		await loadSubdivisions(changed);
+		expect(getAddressForm(changed).value.locality).toBe('');
+	});
+
+	test('keeps a city typed before its state when the state lists it (Brazil shows the city first)', async () => {
+		const changed = changeAddress(createAddress({ country: 'BR', locality: 'são paulo' }), 'administrative_area', 'SP');
+		await loadSubdivisions(changed);
+		const form = getAddressForm(changed);
+		expect(form.fields.locality?.options).toBeDefined();
+		expect(form.value.locality).toBe('São Paulo');
+	});
+
+	test('turns a region name into its code and drops a value the list lacks', () => {
+		expect(getAddressForm(createAddress({ country: 'US', administrative_area: 'california' })).value.administrative_area).toBe('CA');
+		expect(getAddressForm(createAddress({ country: 'US', administrative_area: 'Calif' })).value.administrative_area).toBe('');
+		expect(createAddress({ country: 'us' }).country).toBe('US');
 	});
 });
 
@@ -156,6 +170,11 @@ describe('detectCountries', () => {
 		expect(detect('Europe/Brussels', ['en'])[0]).toBe('BE');
 		expect(detect('Asia/Singapore', ['en'])[0]).toBe('SG');
 		expect(detect('Europe/Zurich', ['en'])[0]).toBe('CH');
+	});
+
+	test('knows the old zone names browsers still report', () => {
+		expect(detect('Asia/Calcutta', ['en'])[0]).toBe('IN');
+		expect(detect('Europe/Kiev', ['en'])[0]).toBe('UA');
 	});
 
 	test('adds regions from browser languages', () => {

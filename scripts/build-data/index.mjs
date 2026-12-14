@@ -298,7 +298,8 @@ async function getPostalCodeExamples(definitions) {
 	return Object.fromEntries(results);
 }
 
-// Maps each IANA time zone to the one country it belongs to, from zone.tab.
+// Maps each IANA time zone to the one country it belongs to, from zone.tab
+// and the old names in `backward`.
 async function getTimezones() {
 	const text = await fetchText('https://data.iana.org/time-zones/tzdb/zone.tab', 'zone.tab');
 	const tz = {};
@@ -308,6 +309,15 @@ async function getTimezones() {
 		}
 		const [country, , zone] = line.split('\t');
 		tz[zone] = country;
+	}
+	// Browsers often report an old name, such as Asia/Calcutta for
+	// Asia/Kolkata, which zone.tab leaves out. Map each to its zone's country.
+	const backward = await fetchText('https://data.iana.org/time-zones/tzdb/backward', 'backward');
+	for (const line of backward.split('\n')) {
+		const [kind, target, link] = line.split(/\s+/);
+		if ('Link' === kind && tz[target] && !tz[link] && link.includes('/')) {
+			tz[link] = tz[target];
+		}
 	}
 	return tz;
 }

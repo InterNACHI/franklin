@@ -36,7 +36,7 @@ describe('validateAddress', () => {
 	test('reports each problem by field', () => {
 		const result = validateAddress({ country: 'NL', address1: 'Kerkstraat 1', postal_code: '54' });
 		expect(result.valid).toBe(false);
-		expect(result.errors).toEqual({ locality: 'Enter a City.', postal_code: 'Enter a valid Postal Code, such as 1234 AB.' });
+		expect(result.errors).toEqual({ locality: 'City is required.', postal_code: 'Enter a valid Postal Code, such as 1234 AB.' });
 	});
 
 	test('rejects an unknown country and a region outside the list', () => {

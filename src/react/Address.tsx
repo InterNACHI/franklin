@@ -106,14 +106,25 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 	const restored = useMemo(() => (inBrowser ? restoredAddress(name) : null), [inBrowser, name]);
 	const [internal, setInternal] = useState<Partial<AddressValue> | null>(null);
 	const controlled = undefined !== props.value;
-	const value = createAddress(controlled ? props.value : (internal ?? restored ?? props.defaultValue ?? {}), fallbackCountry);
+	const options: FormOptions = { locale, labels, section };
+	// The form's value holds codes from its lists, so each select shows one of
+	// its options.
+	const given = createAddress(controlled ? props.value : (internal ?? restored ?? props.defaultValue ?? {}), fallbackCountry);
 	// Written during render on purpose: when rendering this address throws,
 	// the error boundary's fallback still submits what the customer chose.
 	const { lastRef } = props;
 	// oxlint-disable-next-line react/refs
+	lastRef.current = given;
+	const form = getAddressForm(given, options);
+	const { value } = form;
+	// oxlint-disable-next-line react/refs
 	lastRef.current = value;
 
+	// A controlled component restores nothing after Back, so saves nothing.
 	useEffect(() => {
+		if (controlled) {
+			return;
+		}
 		const save = () => {
 			if (lastRef.current) {
 				saveAddress(name, lastRef.current);
@@ -121,7 +132,7 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 		};
 		window.addEventListener('pagehide', save);
 		return () => window.removeEventListener('pagehide', save);
-	}, [name, lastRef]);
+	}, [name, lastRef, controlled]);
 
 	// Error boundaries don't see errors thrown in event handlers, so rethrow
 	// them during render, where the boundary catches them.
@@ -135,9 +146,6 @@ function AddressFields(props: AddressProps & { lastRef: RefObject<AddressValue |
 			});
 		}
 	};
-
-	const options: FormOptions = { locale, labels, section };
-	const form = getAddressForm(value, options);
 
 	// Load lists below the top level, such as Chilean comunas, then render again
 	const [, setLoaded] = useState(0);
@@ -293,22 +301,22 @@ class AddressBoundary extends Component<BoundaryProps, { failed: boolean }> {
 			return this.props.children;
 		}
 		const { props, lastRef } = this.props;
-		return <PlainFields name={ props.name || 'address' } value={ lastRef.current ?? startingAddress(props) } classNames={ props.classNames } />;
+		return <PlainFields name={ props.name || 'address' } section={ props.section } value={ lastRef.current ?? startingAddress(props) } classNames={ props.classNames } />;
 	}
 }
 
 // The last resort after a failure: plain fields that cover every country's
 // required fields, using as little of Franklin as possible. The server
 // validates and normalizes what they submit.
-const PLAIN_FIELDS: [Field, string][] = [
-	['address1', 'Address line 1'],
-	['address2', 'Address line 2'],
-	['locality', 'City / Town'],
-	['administrative_area', 'State / Province / Region'],
-	['postal_code', 'Postal code'],
+const PLAIN_FIELDS: [Field, string, string][] = [
+	['address1', 'Address line 1', 'address-line1'],
+	['address2', 'Address line 2', 'address-line2'],
+	['locality', 'City / Town', 'address-level2'],
+	['administrative_area', 'State / Province / Region', 'address-level1'],
+	['postal_code', 'Postal code', 'postal-code'],
 ];
 
-function PlainFields({ name, value, classNames = {} }: { name: string; value: Partial<AddressValue>; classNames?: AddressProps['classNames'] }) {
+function PlainFields({ name, value, section, classNames = {} }: { name: string; value: Partial<AddressValue>; section?: string; classNames?: AddressProps['classNames'] }) {
 	const id = (field: string) => `franklin-${ name }-${ field }`;
 	const className = (key: ClassNameKey) => classNames[key] ?? `franklin__${ key }`;
 	let countries: Option[] = [];
@@ -323,17 +331,17 @@ function PlainFields({ name, value, classNames = {} }: { name: string; value: Pa
 			<div className={ className('gridColumn') }>
 				<label className={ className('label') } htmlFor={ id('country') }>Country *</label>
 				{ countries.length ? (
-					<select className={ className('select') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete="country">
+					<select className={ className('select') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) }>
 						{ countries.map(option => <option key={ option.value } value={ option.value }>{ option.label }</option>) }
 					</select>
 				) : (
-					<input className={ className('input') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete="country" />
+					<input className={ className('input') } id={ id('country') } name={ `${ name }[country]` } defaultValue={ value.country } required autoComplete={ autocomplete('country', section) } />
 				) }
 			</div>
-			{ PLAIN_FIELDS.map(([field, label]) => (
+			{ PLAIN_FIELDS.map(([field, label, token]) => (
 				<div key={ field } className={ className('gridColumn') }>
 					<label className={ className('label') } htmlFor={ id(field) }>{ 'address1' === field ? `${ label } *` : label }</label>
-					<input className={ className('input') } type="text" id={ id(field) } name={ `${ name }[${ field }]` } defaultValue={ value[field] ?? '' } required={ 'address1' === field } />
+					<input className={ className('input') } type="text" id={ id(field) } name={ `${ name }[${ field }]` } defaultValue={ value[field] ?? '' } required={ 'address1' === field } autoComplete={ autocomplete(token, section) } />
 				</div>
 			)) }
 		</div>

@@ -53,6 +53,8 @@ export interface FieldConfig {
 
 export interface AddressForm {
 	country: string;
+	/** The address to show: list fields hold a code from their list, or ''. */
+	value: AddressValue;
 	/** Fields in the order the country writes them, grouped into rows. */
 	rows: Field[][];
 	fields: Partial<Record<Field, FieldConfig>>;
